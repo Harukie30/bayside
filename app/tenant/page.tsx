@@ -16,7 +16,10 @@ import {
   ChargeTypeBadge,
   getChargeTone,
 } from "@/components/charge-highlights";
-import { AddToHomeTip } from "@/components/add-to-home-tip";
+import {
+  AddToHomeTip,
+  InstallAppButton,
+} from "@/components/add-to-home-tip";
 import { DashboardWelcomeToast } from "@/components/dashboard-welcome";
 import { ChargeStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -118,6 +121,12 @@ export default async function TenantDashboardPage({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <InstallAppButton
+            variant="outline"
+            size="sm"
+            label="Download app"
+            className="border-sky-200/80 bg-white/70"
+          />
           <Button
             render={<Link href="/tenant/payments" />}
             variant="outline"

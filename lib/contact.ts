@@ -12,7 +12,7 @@ const DEFAULT_CONTACT: ContactInfo = {
   adminName: "Bayside Admin",
   facebookUrl: null,
   messengerUrl: null,
-  phone: null,
+  phone: "0960237424",
   note: "Message us for payments, room concerns, or move-out schedules.",
 };
 

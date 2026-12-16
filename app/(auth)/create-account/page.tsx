@@ -1,4 +1,7 @@
-import { AddToHomeTip } from "@/components/add-to-home-tip";
+import {
+  AddToHomeTip,
+  InstallAppButton,
+} from "@/components/add-to-home-tip";
 import { AuthCard } from "@/components/auth-card";
 import { AuthPanel } from "@/components/auth-panel";
 import { RegisterForm } from "@/components/forms/register-form";
@@ -34,7 +37,10 @@ export default async function CreateAccountPage() {
         title="Set up your stay"
         description="Choose an open room and share how admin can reach you."
         footer={
-          <div className="mt-5">
+          <div className="mt-5 space-y-4">
+            <div className="flex justify-center">
+              <InstallAppButton label="Download app icon" />
+            </div>
             <AddToHomeTip />
           </div>
         }

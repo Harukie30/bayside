@@ -68,7 +68,7 @@ export function ContactSettingsForm({
           id="phone"
           name="phone"
           defaultValue={settings.phone ?? ""}
-          placeholder="09171234567"
+          placeholder="0960237424"
         />
       </div>
 

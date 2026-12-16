@@ -175,7 +175,7 @@ async function main() {
       adminName: "Bayside Admin",
       facebookUrl: "https://facebook.com/baysidebh",
       messengerUrl: "https://m.me/baysidebh",
-      phone: "09171234567",
+      phone: "0960237424",
       note: "Message us for payments, room concerns, or move-out schedules.",
     },
   });

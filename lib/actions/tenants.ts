@@ -171,26 +171,28 @@ export async function updateTenantAction(
     }
   }
 
-  await prisma.tenant.update({
-    where: { id: tenant.id },
-    data: {
-      fullName: parsed.data.fullName,
-      contact: parsed.data.contact,
-      messenger: parsed.data.messenger,
-      facebook: parsed.data.facebook,
-      moveInDate: new Date(parsed.data.moveInDate),
-      room: { connect: { id: parsed.data.roomId } },
-      ...(tenant.userId
-        ? {
-            user: {
-              update: {
-                email,
-                name: parsed.data.fullName,
-              },
-            },
-          }
-        : {}),
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.tenant.update({
+      where: { id: tenant.id },
+      data: {
+        fullName: parsed.data.fullName,
+        contact: parsed.data.contact,
+        messenger: parsed.data.messenger,
+        facebook: parsed.data.facebook,
+        moveInDate: new Date(parsed.data.moveInDate),
+        room: { connect: { id: parsed.data.roomId } },
+      },
+    });
+
+    if (tenant.userId) {
+      await tx.user.update({
+        where: { id: tenant.userId },
+        data: {
+          email,
+          name: parsed.data.fullName,
+        },
+      });
+    }
   });
 
   revalidatePath("/admin/tenants");

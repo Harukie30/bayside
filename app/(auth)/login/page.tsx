@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { AddToHomeTip } from "@/components/add-to-home-tip";
+import {
+  AddToHomeTip,
+  InstallAppButton,
+} from "@/components/add-to-home-tip";
 import { AuthCard } from "@/components/auth-card";
 import { AuthPanel } from "@/components/auth-panel";
 import { LoginForm } from "@/components/forms/login-form";
@@ -25,6 +28,9 @@ export default function LoginPage() {
                 Create an account
               </Link>
             </p>
+            <div className="flex justify-center">
+              <InstallAppButton label="Download app icon" />
+            </div>
             <AddToHomeTip />
           </div>
         }

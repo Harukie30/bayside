@@ -11,6 +11,7 @@ import {
   UserEdit01Icon,
 } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
+import { InstallAppButton } from "@/components/add-to-home-tip";
 import { BrandLogo } from "@/components/brand-logo";
 import {
   DropdownSignOutItem,
@@ -223,6 +224,12 @@ export function AppNav({
             pathname={pathname}
             className="hidden md:flex"
             onNavigate={handleNavigate}
+          />
+          <InstallAppButton
+            variant="outline"
+            size="icon-sm"
+            label="Download app"
+            className="border-sky-200/80 bg-white/80"
           />
           <Separator orientation="vertical" className="hidden h-6 md:block" />
           <DropdownMenu>
