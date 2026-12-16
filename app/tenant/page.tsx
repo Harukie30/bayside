@@ -16,6 +16,7 @@ import {
   ChargeTypeBadge,
   getChargeTone,
 } from "@/components/charge-highlights";
+import { DashboardWelcome } from "@/components/dashboard-welcome";
 import { ChargeStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,7 +42,14 @@ import { requireTenant } from "@/lib/session";
 
 export const instant = false;
 
-export default async function TenantDashboardPage() {
+export default async function TenantDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ welcome?: string }>;
+}) {
+  const { welcome } = await searchParams;
+  const showWelcome = welcome === "1";
+
   const session = await requireTenant();
   const tenantId = session.user.tenantId!;
 
@@ -89,6 +97,11 @@ export default async function TenantDashboardPage() {
     : null;
 
   return (
+    <DashboardWelcome
+      active={showWelcome}
+      title={`Welcome back, ${firstName}`}
+      description="Your room and payments are ready."
+    >
     <div className="space-y-8">
       <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 space-y-2">
@@ -407,5 +420,6 @@ export default async function TenantDashboardPage() {
         </CardContent>
       </Card>
     </div>
+    </DashboardWelcome>
   );
 }

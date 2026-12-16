@@ -1,9 +1,11 @@
 import { PageLoadingScreen } from "@/components/brand-loading";
+import { SiteFooter } from "@/components/site-footer";
 
 export default function AuthLoading() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center">
-      <PageLoadingScreen message="Loading Abella" />
-    </div>
+    <PageLoadingScreen
+      message="Loading Abella"
+      footer={<SiteFooter variant="auth" />}
+    />
   );
 }

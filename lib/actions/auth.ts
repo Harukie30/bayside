@@ -29,11 +29,15 @@ export async function loginAction(
   try {
     // Let Auth.js set the session cookie and redirect in one response.
     // redirect: false is flaky on Vercel (cookie may not stick before /admin).
+    const home =
+      existingUser.role === Role.ADMIN
+        ? "/admin?welcome=1"
+        : "/tenant?welcome=1";
+
     await signIn("credentials", {
       email,
       password,
-      redirectTo:
-        existingUser.role === Role.ADMIN ? "/admin" : "/tenant",
+      redirectTo: home,
     });
   } catch (error) {
     if (error instanceof AuthError) {
@@ -43,7 +47,11 @@ export async function loginAction(
   }
 
   // signIn with redirectTo should not return on success.
-  redirect(existingUser.role === Role.ADMIN ? "/admin" : "/tenant");
+  redirect(
+    existingUser.role === Role.ADMIN
+      ? "/admin?welcome=1"
+      : "/tenant?welcome=1"
+  );
 }
 
 export async function logoutAction() {

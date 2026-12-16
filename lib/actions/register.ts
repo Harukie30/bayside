@@ -109,5 +109,5 @@ export async function registerAction(
     throw error;
   }
 
-  redirect("/tenant");
+  redirect("/tenant?welcome=1");
 }

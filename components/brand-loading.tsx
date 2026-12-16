@@ -64,12 +64,17 @@ export function BrandLoadingPanel({
 
 export function PageLoadingScreen({
   message = "Loading Abella",
+  footer,
 }: {
   message?: string;
+  footer?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-8 py-10">
-      <BrandLoadingPanel message={message} />
+    <div className="flex min-h-svh flex-col">
+      <div className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-10">
+        <BrandLoadingPanel message={message} />
+      </div>
+      {footer ? <div className="shrink-0">{footer}</div> : null}
     </div>
   );
 }

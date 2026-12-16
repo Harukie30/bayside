@@ -8,6 +8,7 @@ import {
   Invoice01Icon,
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons";
+import { DashboardWelcome } from "@/components/dashboard-welcome";
 import { RefreshButton } from "@/components/refresh-button";
 import { ChargeStatusBadge } from "@/components/status-badge";
 import {
@@ -122,7 +123,14 @@ function StatusCard({
   );
 }
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ welcome?: string }>;
+}) {
+  const { welcome } = await searchParams;
+  const showWelcome = welcome === "1";
+
   const [rooms, tenants, openCharges] = await Promise.all([
     prisma.room.findMany({
       include: {
@@ -156,6 +164,11 @@ export default async function AdminDashboardPage() {
     totalBeds === 0 ? 0 : Math.round((occupiedBeds / totalBeds) * 100);
 
   return (
+    <DashboardWelcome
+      active={showWelcome}
+      title="Welcome back"
+      description="You're signed in to the admin dashboard."
+    >
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
@@ -313,5 +326,6 @@ export default async function AdminDashboardPage() {
         </Card>
       </div>
     </div>
+    </DashboardWelcome>
   );
 }

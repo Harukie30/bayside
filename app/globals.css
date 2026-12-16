@@ -273,3 +273,61 @@
     animation-direction: reverse;
   }
 }
+
+@keyframes dashboard-welcome {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+
+@keyframes dashboard-welcome-child {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.dashboard-welcome {
+  animation: dashboard-welcome 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dashboard-welcome > * {
+  animation: dashboard-welcome-child 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dashboard-welcome > *:nth-child(1) {
+  animation-delay: 40ms;
+}
+.dashboard-welcome > *:nth-child(2) {
+  animation-delay: 110ms;
+}
+.dashboard-welcome > *:nth-child(3) {
+  animation-delay: 180ms;
+}
+.dashboard-welcome > *:nth-child(4) {
+  animation-delay: 250ms;
+}
+.dashboard-welcome > *:nth-child(5) {
+  animation-delay: 320ms;
+}
+.dashboard-welcome > *:nth-child(n + 6) {
+  animation-delay: 380ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-welcome,
+  .dashboard-welcome > * {
+    animation: 180ms ease-out both auth-fade;
+  }
+}
