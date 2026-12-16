@@ -1,6 +1,8 @@
 import type { NextAuthConfig } from "next-auth";
 
 export const authConfig = {
+  // Required behind Vercel’s reverse proxy so Auth.js accepts the host.
+  trustHost: true,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",

@@ -27,15 +27,14 @@ export async function loginAction(
   }
 
   try {
-    const result = await signIn("credentials", {
+    // Let Auth.js set the session cookie and redirect in one response.
+    // redirect: false is flaky on Vercel (cookie may not stick before /admin).
+    await signIn("credentials", {
       email,
       password,
-      redirect: false,
+      redirectTo:
+        existingUser.role === Role.ADMIN ? "/admin" : "/tenant",
     });
-
-    if (result?.error || result?.ok === false) {
-      return { error: "Invalid email or password." };
-    }
   } catch (error) {
     if (error instanceof AuthError) {
       return { error: "Invalid email or password." };
@@ -43,8 +42,7 @@ export async function loginAction(
     throw error;
   }
 
-  // Don't call auth() here — the session cookie may not be visible in this
-  // same request after signIn({ redirect: false }).
+  // signIn with redirectTo should not return on success.
   redirect(existingUser.role === Role.ADMIN ? "/admin" : "/tenant");
 }
 
