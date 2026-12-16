@@ -18,7 +18,12 @@ export default auth((req) => {
     );
   }
 
-  if (pathname.startsWith("/login") || pathname.startsWith("/create-account")) {
+  if (
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/create-account") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password")
+  ) {
     if (isLoggedIn) {
       return NextResponse.redirect(
         new URL(role === "ADMIN" ? "/admin" : "/tenant", req.url)
@@ -49,5 +54,13 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/", "/login", "/create-account", "/admin/:path*", "/tenant/:path*"],
+  matcher: [
+    "/",
+    "/login",
+    "/create-account",
+    "/forgot-password",
+    "/reset-password",
+    "/admin/:path*",
+    "/tenant/:path*",
+  ],
 };

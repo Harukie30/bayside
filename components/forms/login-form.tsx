@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useActionState } from "react";
+import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert02Icon, Login01Icon } from "@hugeicons/core-free-icons";
 import { loginAction } from "@/lib/actions/auth";
@@ -42,7 +43,16 @@ export function LoginForm() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="password">Password</Label>
+            <Link
+              href="/forgot-password"
+              transitionTypes={["nav-forward"]}
+              className="text-xs font-medium text-sky-950/70 underline-offset-4 hover:text-sky-950 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <Input
             id="password"
             name="password"

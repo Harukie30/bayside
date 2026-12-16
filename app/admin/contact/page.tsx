@@ -6,12 +6,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getContactSettings } from "@/lib/contact";
+import { ensureContactSettings } from "@/lib/contact";
 
 export const instant = false;
 
 export default async function AdminContactPage() {
-  const settings = await getContactSettings();
+  const settings = await ensureContactSettings();
 
   return (
     <div className="space-y-8">

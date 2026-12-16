@@ -8,6 +8,14 @@ export type ContactInfo = {
   note: string | null;
 };
 
+const DEFAULT_CONTACT: ContactInfo = {
+  adminName: "Bayside Admin",
+  facebookUrl: null,
+  messengerUrl: null,
+  phone: null,
+  note: "Message us for payments, room concerns, or move-out schedules.",
+};
+
 function normalizeOptionalUrl(value: string | null | undefined) {
   const trimmed = value?.trim() ?? "";
   return trimmed.length > 0 ? trimmed : null;
@@ -33,15 +41,13 @@ export function toPhoneHref(value: string | null | undefined) {
 }
 
 export async function getContactSettings(): Promise<ContactInfo> {
-  const settings = await prisma.contactSettings.upsert({
+  const settings = await prisma.contactSettings.findUnique({
     where: { id: "default" },
-    update: {},
-    create: {
-      id: "default",
-      adminName: "Bayside Admin",
-      note: "Message us for payments, room concerns, or move-out schedules.",
-    },
   });
+
+  if (!settings) {
+    return DEFAULT_CONTACT;
+  }
 
   return {
     adminName: settings.adminName,
@@ -50,4 +56,17 @@ export async function getContactSettings(): Promise<ContactInfo> {
     phone: settings.phone,
     note: settings.note,
   };
+}
+
+/** Ensure the singleton row exists before admin edits. */
+export async function ensureContactSettings() {
+  return prisma.contactSettings.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      adminName: DEFAULT_CONTACT.adminName,
+      note: DEFAULT_CONTACT.note,
+    },
+  });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -11,13 +12,18 @@ import {
 } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand-logo";
-import { ProfileModal } from "@/components/profile-modal";
 import {
   DropdownSignOutItem,
   NavSignOutButton,
 } from "@/components/sign-out-button";
 import { UserAvatar } from "@/components/user-avatar";
 import { Button } from "@/components/ui/button";
+
+const ProfileModal = dynamic(
+  () =>
+    import("@/components/profile-modal").then((mod) => mod.ProfileModal),
+  { ssr: false }
+);
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -259,13 +265,15 @@ export function AppNav({
         </div>
       </div>
 
-      <ProfileModal
-        open={profileOpen}
-        onOpenChange={setProfileOpen}
-        name={userLabel}
-        email={userEmail}
-        imageUrl={userImageUrl}
-      />
+      {profileOpen ? (
+        <ProfileModal
+          open={profileOpen}
+          onOpenChange={setProfileOpen}
+          name={userLabel}
+          email={userEmail}
+          imageUrl={userImageUrl}
+        />
+      ) : null}
     </header>
   );
 }

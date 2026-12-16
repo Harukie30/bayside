@@ -46,12 +46,6 @@ function FooterShell({
       )}
 
       <div className="relative overflow-hidden bg-[linear-gradient(165deg,#0b3b54_0%,#0c4a6e_48%,#115e75_100%)] text-sky-50">
-        {compact ? null : (
-          <>
-            <div className="pointer-events-none absolute -left-16 top-8 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.18),transparent_70%)] blur-2xl" />
-            <div className="pointer-events-none absolute right-0 bottom-0 h-48 w-56 rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.14),transparent_70%)] blur-2xl" />
-          </>
-        )}
         {children}
       </div>
     </footer>
@@ -98,22 +92,6 @@ export async function SiteFooter({
 }: {
   variant?: "auth" | "tenant" | "admin";
 }) {
-  const contact = await getContactSettings();
-  const messengerHref = toMessengerHref(contact.messengerUrl);
-  const facebookHref = toFacebookHref(contact.facebookUrl);
-  const phoneHref = toPhoneHref(contact.phone);
-  const year = new Date().getFullYear();
-
-  const helpLinks: FooterLink[] = [
-    messengerHref
-      ? { href: messengerHref, label: "Messenger", external: true }
-      : null,
-    facebookHref
-      ? { href: facebookHref, label: "Facebook", external: true }
-      : null,
-    phoneHref ? { href: phoneHref, label: "Call", external: true } : null,
-  ].filter(Boolean) as FooterLink[];
-
   if (variant === "admin") {
     return (
       <FooterShell compact>
@@ -132,12 +110,27 @@ export async function SiteFooter({
             </p>
           </div>
           <p className="shrink-0 text-[10px] tracking-[0.14em] text-sky-100/40 uppercase sm:text-xs">
-            © {year}
+            © Abella
           </p>
         </div>
       </FooterShell>
     );
   }
+
+  const contact = await getContactSettings();
+  const messengerHref = toMessengerHref(contact.messengerUrl);
+  const facebookHref = toFacebookHref(contact.facebookUrl);
+  const phoneHref = toPhoneHref(contact.phone);
+
+  const helpLinks: FooterLink[] = [
+    messengerHref
+      ? { href: messengerHref, label: "Messenger", external: true }
+      : null,
+    facebookHref
+      ? { href: facebookHref, label: "Facebook", external: true }
+      : null,
+    phoneHref ? { href: phoneHref, label: "Call", external: true } : null,
+  ].filter(Boolean) as FooterLink[];
 
   if (variant === "tenant") {
     const links: FooterLink[] = [
@@ -183,20 +176,16 @@ export async function SiteFooter({
       label: "Create account",
       transitionTypes: ["nav-forward"],
     },
+    {
+      href: "/forgot-password",
+      label: "Forgot password",
+      transitionTypes: ["nav-forward"],
+    },
     ...helpLinks,
   ];
 
   return (
     <FooterShell>
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.12]"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(255,255,255,0.35) 1px, transparent 1px)",
-          backgroundSize: "20px 20px",
-        }}
-      />
-
       <div className="relative mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-12 lg:py-12">
         <div className="space-y-4 text-center lg:text-left">
           <div className="inline-flex items-center gap-3">
@@ -224,7 +213,7 @@ export async function SiteFooter({
           </nav>
 
           <p className="text-xs tracking-[0.16em] text-sky-100/45 uppercase">
-            © {year} Abella
+            © Abella
           </p>
         </div>
       </div>

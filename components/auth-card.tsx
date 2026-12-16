@@ -13,29 +13,9 @@ export function AuthCard({
 }) {
   return (
     <div className="relative overflow-hidden rounded-[2rem] border border-white/70 shadow-[0_24px_70px_-32px_rgba(12,74,110,0.45)]">
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(165deg,rgba(255,255,255,0.92)_0%,rgba(240,249,255,0.88)_48%,rgba(224,242,254,0.82)_100%)] backdrop-blur-xl" />
-      <div className="pointer-events-none absolute -top-16 left-1/2 h-40 w-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.35),transparent_70%)] blur-2xl" />
-      <div className="pointer-events-none absolute -right-10 bottom-8 h-36 w-36 rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.18),transparent_70%)] blur-2xl" />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.18]"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(12,74,110,0.1) 1px, transparent 1px)",
-          backgroundSize: "18px 18px",
-        }}
-      />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(165deg,rgba(255,255,255,0.96)_0%,rgba(240,249,255,0.94)_48%,rgba(224,242,254,0.9)_100%)]" />
+      <div className="pointer-events-none absolute -top-16 left-1/2 h-36 w-48 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.28),transparent_70%)]" />
 
-      <svg
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full text-sky-200/45"
-        viewBox="0 0 480 64"
-        preserveAspectRatio="none"
-        aria-hidden
-      >
-        <path
-          fill="currentColor"
-          d="M0,28 C80,48 160,8 240,26 C320,44 400,14 480,30 L480,64 L0,64 Z"
-        />
-      </svg>
       <svg
         className="pointer-events-none absolute inset-x-0 bottom-0 h-10 w-full text-sky-300/30"
         viewBox="0 0 480 40"

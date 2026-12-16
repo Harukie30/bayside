@@ -66,6 +66,11 @@ export function ChargeRealtimeRefresh() {
     let attempt = 0;
 
     const refreshFromEvent = (reason: RefreshReason) => {
+      if (document.hidden) {
+        pendingReasonRef.current = reason;
+        return;
+      }
+
       pendingReasonRef.current = reason;
       if (refreshingRef.current) return;
 
@@ -85,12 +90,22 @@ export function ChargeRealtimeRefresh() {
         if (pending && pending !== reason) {
           refreshFromEvent(pending);
         }
-      }, 750);
+      }, 900);
+    };
+
+    const disconnect = () => {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      source?.close();
+      source = null;
     };
 
     const connect = () => {
-      if (closed) return;
+      if (closed || document.hidden) return;
 
+      disconnect();
       source = new EventSource("/api/realtime/charges");
 
       source.addEventListener("charge:updated", (event) => {
@@ -122,7 +137,7 @@ export function ChargeRealtimeRefresh() {
       source.onerror = () => {
         source?.close();
         source = null;
-        if (closed) return;
+        if (closed || document.hidden) return;
 
         const delay = Math.min(30_000, 1000 * 2 ** attempt);
         attempt += 1;
@@ -130,12 +145,27 @@ export function ChargeRealtimeRefresh() {
       };
     };
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        disconnect();
+        return;
+      }
+
+      const pending = pendingReasonRef.current;
+      if (pending) {
+        pendingReasonRef.current = null;
+        refreshFromEvent(pending);
+      }
+      connect();
+    };
+
     connect();
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       closed = true;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      source?.close();
+      document.removeEventListener("visibilitychange", onVisibility);
+      disconnect();
     };
   }, [router]);
 

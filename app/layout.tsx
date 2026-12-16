@@ -1,15 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Figtree } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
 import { ToasterProvider } from "@/components/toaster-provider";
 import { cn } from "@/lib/utils";
 
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-sans" });
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const figtree = Figtree({
   subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -44,16 +43,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn(
         "h-full overflow-x-hidden",
         "antialiased",
-        geistMono.variable,
         "font-sans",
         figtree.variable
       )}
     >
       <body className="flex min-h-full min-w-0 flex-col overflow-x-hidden">
-        <ToasterProvider>
-          <PwaRegister />
-          {children}
-        </ToasterProvider>
+        {children}
+        <ToasterProvider />
+        <PwaRegister />
       </body>
     </html>
   );

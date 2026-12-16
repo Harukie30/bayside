@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -15,10 +16,15 @@ import {
 import { BrandLogo } from "@/components/brand-logo";
 import { BrandWatermark } from "@/components/brand-watermark";
 import { ChargeRealtimeRefresh } from "@/components/charge-realtime-refresh";
-import { ProfileModal } from "@/components/profile-modal";
 import { HeaderSignOutButton } from "@/components/sign-out-button";
 import { UserAvatar } from "@/components/user-avatar";
 import { Button } from "@/components/ui/button";
+
+const ProfileModal = dynamic(
+  () =>
+    import("@/components/profile-modal").then((mod) => mod.ProfileModal),
+  { ssr: false }
+);
 import {
   Sidebar,
   SidebarContent,
@@ -74,10 +80,9 @@ function AdminSidebarNav({
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#0b3b54_0%,#0c4a6e_55%,#115e75_100%)]" />
-      <div className="pointer-events-none absolute -top-10 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.22),transparent_70%)] blur-2xl" />
-      <div className="pointer-events-none absolute right-[-20%] bottom-10 h-36 w-36 rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.16),transparent_70%)] blur-2xl" />
+      <div className="pointer-events-none absolute -top-10 left-1/2 h-32 w-32 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.18),transparent_70%)]" />
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.1]"
+        className="pointer-events-none absolute inset-0 opacity-[0.08]"
         style={{
           backgroundImage:
             "radial-gradient(rgba(255,255,255,0.35) 1px, transparent 1px)",
@@ -233,26 +238,20 @@ export function AdminShell({
         </Sidebar>
 
         <SidebarInset className="relative h-svh min-h-0 min-w-0 overflow-hidden bg-[linear-gradient(165deg,#d7e8f2_0%,#cfe4ef_45%,#c5e0e6_100%)] md:h-[calc(100svh-1rem)]">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(11,59,84,0.10),transparent_42%),radial-gradient(circle_at_88%_18%,rgba(45,212,191,0.12),transparent_36%),radial-gradient(circle_at_70%_90%,rgba(14,165,233,0.08),transparent_40%)]" />
-          <div
-            className="pointer-events-none absolute inset-0 opacity-[0.14]"
-            style={{
-              backgroundImage:
-                "radial-gradient(rgba(11,59,84,0.18) 1px, transparent 1px)",
-              backgroundSize: "20px 20px",
-            }}
-          />
-          <BrandWatermark opacity="opacity-[0.09]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(11,59,84,0.08),transparent_42%),radial-gradient(circle_at_88%_18%,rgba(45,212,191,0.08),transparent_36%)]" />
+          <BrandWatermark opacity="opacity-[0.07]" />
           <ChargeRealtimeRefresh />
-          <ProfileModal
-            open={profileOpen}
-            onOpenChange={setProfileOpen}
-            name={userLabel}
-            email={userEmail}
-            imageUrl={userImageUrl}
-          />
+          {profileOpen ? (
+            <ProfileModal
+              open={profileOpen}
+              onOpenChange={setProfileOpen}
+              name={userLabel}
+              email={userEmail}
+              imageUrl={userImageUrl}
+            />
+          ) : null}
 
-          <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 border-b border-[#0b3b54]/12 bg-white/65 px-3 backdrop-blur sm:gap-3 sm:px-4">
+          <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 border-b border-[#0b3b54]/12 bg-white/85 px-3 sm:gap-3 sm:px-4">
             <SidebarTrigger />
             <div className="min-w-0 flex-1">
               <p className="text-[10px] tracking-[0.18em] text-sky-900/50 uppercase sm:text-xs">

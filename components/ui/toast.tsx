@@ -36,7 +36,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
     <ToastPrimitive.Root
       data-slot="toast"
       className={cn(
-        "group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top overflow-hidden rounded-2xl border border-sky-200/80 bg-[linear-gradient(165deg,#ffffff_0%,#f0f9ff_55%,#e8f6f8_100%)] text-[#0c2d4e] shadow-[0_22px_55px_-28px_rgba(11,59,84,0.45)] ring-1 ring-[#0b3b54]/8 will-change-transform outline-none select-none backdrop-blur-md focus-visible:border-sky-300 focus-visible:ring-[3px] focus-visible:ring-sky-200/70",
+        "group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top overflow-hidden rounded-2xl border border-sky-200/80 bg-[linear-gradient(165deg,#ffffff_0%,#f0f9ff_55%,#e8f6f8_100%)] text-[#0c2d4e] shadow-[0_22px_55px_-28px_rgba(11,59,84,0.45)] ring-1 ring-[#0b3b54]/8 will-change-transform outline-none select-none focus-visible:border-sky-300 focus-visible:ring-[3px] focus-visible:ring-sky-200/70",
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",
         "after:absolute after:bottom-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
@@ -228,13 +228,11 @@ function ToastList() {
 }
 
 function Toaster({
-  children,
   toastManager = toast,
   ...props
-}: ToastPrimitive.Provider.Props) {
+}: Omit<ToastPrimitive.Provider.Props, "children">) {
   return (
     <ToastProvider toastManager={toastManager} {...props}>
-      {children}
       <ToastPortal>
         <ToastViewport>
           <ToastList />

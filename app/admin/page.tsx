@@ -8,7 +8,7 @@ import {
   Invoice01Icon,
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons";
-import { DashboardWelcome } from "@/components/dashboard-welcome";
+import { DashboardWelcomeToast } from "@/components/dashboard-welcome";
 import { RefreshButton } from "@/components/refresh-button";
 import { ChargeStatusBadge } from "@/components/status-badge";
 import {
@@ -164,12 +164,12 @@ export default async function AdminDashboardPage({
     totalBeds === 0 ? 0 : Math.round((occupiedBeds / totalBeds) * 100);
 
   return (
-    <DashboardWelcome
-      active={showWelcome}
-      title="Welcome back"
-      description="You're signed in to the admin dashboard."
-    >
     <div className="space-y-8">
+      <DashboardWelcomeToast
+        active={showWelcome}
+        title="Welcome back"
+        description="You're signed in to the admin dashboard."
+      />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs tracking-[0.2em] text-sky-900/50 uppercase">
@@ -326,6 +326,5 @@ export default async function AdminDashboardPage({
         </Card>
       </div>
     </div>
-    </DashboardWelcome>
   );
 }

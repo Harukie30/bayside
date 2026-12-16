@@ -16,7 +16,7 @@ import {
   ChargeTypeBadge,
   getChargeTone,
 } from "@/components/charge-highlights";
-import { DashboardWelcome } from "@/components/dashboard-welcome";
+import { DashboardWelcomeToast } from "@/components/dashboard-welcome";
 import { ChargeStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -97,12 +97,12 @@ export default async function TenantDashboardPage({
     : null;
 
   return (
-    <DashboardWelcome
-      active={showWelcome}
-      title={`Welcome back, ${firstName}`}
-      description="Your room and payments are ready."
-    >
     <div className="space-y-8">
+      <DashboardWelcomeToast
+        active={showWelcome}
+        title={`Welcome back, ${firstName}`}
+        description="Your room and payments are ready."
+      />
       <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 space-y-2">
           <p className="text-xs tracking-[0.2em] text-sky-900/50 uppercase">
@@ -420,6 +420,5 @@ export default async function TenantDashboardPage({
         </CardContent>
       </Card>
     </div>
-    </DashboardWelcome>
   );
 }

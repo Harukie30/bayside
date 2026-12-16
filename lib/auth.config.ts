@@ -14,7 +14,12 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user;
       const role = auth?.user?.role;
 
-      if (pathname.startsWith("/login")) {
+      if (
+        pathname.startsWith("/login") ||
+        pathname.startsWith("/create-account") ||
+        pathname.startsWith("/forgot-password") ||
+        pathname.startsWith("/reset-password")
+      ) {
         return true;
       }
 

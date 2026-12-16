@@ -2,6 +2,7 @@
 
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { compare, hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { del, put } from "@vercel/blob";
 import { Role } from "@prisma/client";
@@ -182,4 +183,55 @@ export async function updateProfileAction(
     success: true,
     imageUrl: updated.imageUrl,
   };
+}
+
+const passwordSchema = z
+  .string()
+  .min(6, "Password must be at least 6 characters");
+
+export async function changePasswordAction(
+  _prev: { error?: string; success?: boolean } | undefined,
+  formData: FormData
+) {
+  const session = await requireSession();
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  const newPassword = String(formData.get("newPassword") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
+  const parsed = passwordSchema.safeParse(newPassword);
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid password.",
+    };
+  }
+
+  if (newPassword !== confirmPassword) {
+    return { error: "New passwords do not match." };
+  }
+
+  if (currentPassword === newPassword) {
+    return { error: "Choose a password different from your current one." };
+  }
+
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: session.user.id },
+    select: { passwordHash: true },
+  });
+
+  const valid = await compare(currentPassword, user.passwordHash);
+  if (!valid) {
+    return { error: "Current password is incorrect." };
+  }
+
+  const passwordHash = await hash(parsed.data, 10);
+  await prisma.user.update({
+    where: { id: session.user.id },
+    data: { passwordHash },
+  });
+
+  await prisma.passwordResetToken.deleteMany({
+    where: { userId: session.user.id, usedAt: null },
+  });
+
+  return { success: true };
 }

@@ -31,6 +31,7 @@ export default async function AdminTenantsPage() {
         status: tenant.status,
         moveInDate: tenant.moveInDate.toISOString(),
         createdAt: tenant.createdAt.toISOString(),
+        roomId: tenant.roomId,
         roomName: tenant.room.name,
         email: tenant.user?.email ?? null,
         imageUrl: tenant.user?.imageUrl ?? null,
