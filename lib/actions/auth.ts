@@ -18,7 +18,7 @@ export async function loginAction(
       redirect: false,
     });
 
-    if (result?.error) {
+    if (result?.error || result?.ok === false) {
       return { error: "Invalid email or password." };
     }
   } catch (error) {
@@ -29,7 +29,14 @@ export async function loginAction(
   }
 
   const session = await auth();
-  redirect(session?.user?.role === "ADMIN" ? "/admin" : "/tenant");
+  if (!session?.user) {
+    return {
+      error:
+        "Sign in failed. If this is a new deploy, the database may still need seeding.",
+    };
+  }
+
+  redirect(session.user.role === "ADMIN" ? "/admin" : "/tenant");
 }
 
 export async function logoutAction() {
