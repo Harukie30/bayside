@@ -11,7 +11,7 @@ type ChargeRealtimePayload = {
 };
 
 type TenantRealtimePayload = {
-  reason: "tenant_registered" | "tenant_created";
+  reason: "tenant_registered" | "tenant_created" | "tenant_deleted";
   at: string;
 };
 
@@ -38,6 +38,13 @@ function toastCopy(reason: RefreshReason) {
     return {
       title: "New tenant registered",
       description: "A self-signup just appeared in Tenants.",
+    };
+  }
+
+  if (reason === "tenant_deleted") {
+    return {
+      title: "Tenant deleted",
+      description: "Tenant records just refreshed.",
     };
   }
 

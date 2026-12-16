@@ -25,12 +25,7 @@ export default function LoginPage() {
               </Link>
             </p>
 
-            <div className="mt-6 rounded-3xl bg-sky-950/[0.04] px-4 py-3 text-xs leading-relaxed text-sky-950/70 ring-1 ring-sky-200/70">
-              <p className="mb-1 font-medium text-sky-950/90">Demo access</p>
-              <p>Admin: admin@baysidebh.local</p>
-              <p>Tenant: juan@baysidebh.local</p>
-              <p>Password: password123</p>
-            </div>
+          
           </>
         }
       >

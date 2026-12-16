@@ -6,7 +6,10 @@ export type ChargeRealtimeEvent = {
   at: string;
 };
 
-export type TenantRealtimeReason = "tenant_registered" | "tenant_created";
+export type TenantRealtimeReason =
+  | "tenant_registered"
+  | "tenant_created"
+  | "tenant_deleted";
 
 export type TenantRealtimeEvent = {
   reason: TenantRealtimeReason;

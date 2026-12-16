@@ -6,7 +6,11 @@ import { TenantStatus } from "@prisma/client";
 import { TenantForm } from "@/components/forms/tenant-form";
 import { RefreshButton } from "@/components/refresh-button";
 import { UserAvatar } from "@/components/user-avatar";
-import { updateTenantStatusAction } from "@/lib/actions/tenants";
+import {
+  deleteTenantAction,
+  updateTenantStatusAction,
+} from "@/lib/actions/tenants";
+import { toast } from "@/components/ui/toast";
 import { toFacebookHref, toMessengerHref } from "@/lib/contact";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -234,19 +238,50 @@ export function TenantsClient({
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <form action={updateTenantStatusAction}>
-                        <input type="hidden" name="id" value={tenant.id} />
-                        <input
-                          type="hidden"
-                          name="status"
-                          value={
-                            tenant.status === "ACTIVE" ? "LEFT" : "ACTIVE"
-                          }
-                        />
-                        <Button type="submit" variant="outline" size="sm">
-                          {tenant.status === "ACTIVE" ? "Mark left" : "Reactivate"}
-                        </Button>
-                      </form>
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <form action={updateTenantStatusAction}>
+                          <input type="hidden" name="id" value={tenant.id} />
+                          <input
+                            type="hidden"
+                            name="status"
+                            value={
+                              tenant.status === "ACTIVE" ? "LEFT" : "ACTIVE"
+                            }
+                          />
+                          <Button type="submit" variant="outline" size="sm">
+                            {tenant.status === "ACTIVE"
+                              ? "Mark left"
+                              : "Reactivate"}
+                          </Button>
+                        </form>
+                        <form
+                          action={deleteTenantAction}
+                          onSubmit={(event) => {
+                            if (
+                              !window.confirm(
+                                `Delete ${tenant.fullName}? This also removes their login, charges, and payments.`
+                              )
+                            ) {
+                              event.preventDefault();
+                              return;
+                            }
+                            toast.add({
+                              title: "Tenant deleted",
+                              description: `${tenant.fullName} was removed.`,
+                              type: "success",
+                            });
+                          }}
+                        >
+                          <input type="hidden" name="id" value={tenant.id} />
+                          <Button
+                            type="submit"
+                            variant="destructive"
+                            size="sm"
+                          >
+                            Delete
+                          </Button>
+                        </form>
+                      </div>
                     </TableCell>
                   </TableRow>
                   );

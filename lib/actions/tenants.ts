@@ -115,3 +115,34 @@ export async function updateTenantStatusAction(formData: FormData) {
   revalidatePath("/admin/rooms");
   revalidatePath("/admin");
 }
+
+export async function deleteTenantAction(formData: FormData) {
+  await requireAdmin();
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+
+  const tenant = await prisma.tenant.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      userId: true,
+      user: { select: { id: true, imageUrl: true } },
+    },
+  });
+
+  if (!tenant) return;
+
+  // Charges/payments cascade from Tenant. Remove the login user too.
+  await prisma.tenant.delete({ where: { id: tenant.id } });
+
+  if (tenant.userId) {
+    await prisma.user.delete({ where: { id: tenant.userId } });
+  }
+
+  revalidatePath("/admin/tenants");
+  revalidatePath("/admin/rooms");
+  revalidatePath("/admin/charges");
+  revalidatePath("/admin");
+  publishTenantsChanged({ reason: "tenant_deleted" });
+}
