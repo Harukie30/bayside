@@ -15,10 +15,6 @@ export const metadata: Metadata = {
   title: "Abella Bayside Boarding House",
   description:
     "Track rooms, tenants, rent, and additional charges for Abella Bayside Boarding House.",
-  icons: {
-    icon: "/abella-logo.jpeg",
-    apple: "/abella-logo.jpeg",
-  },
 };
 
 export const viewport: Viewport = {
