@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AddToHomeTip } from "@/components/add-to-home-tip";
 import { AuthCard } from "@/components/auth-card";
 import { AuthPanel } from "@/components/auth-panel";
 import { LoginForm } from "@/components/forms/login-form";
@@ -13,8 +14,8 @@ export default function LoginPage() {
         title="Enter your account"
         description="Use your admin or tenant email to continue."
         footer={
-          <>
-            <p className="mt-5 text-center text-sm text-sky-900/65">
+          <div className="mt-5 space-y-4">
+            <p className="text-center text-sm text-sky-900/65">
               New tenant?{" "}
               <Link
                 href="/create-account"
@@ -24,9 +25,8 @@ export default function LoginPage() {
                 Create an account
               </Link>
             </p>
-
-          
-          </>
+            <AddToHomeTip />
+          </div>
         }
       >
         <LoginForm />

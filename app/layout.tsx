@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Figtree } from "next/font/google";
 import "./globals.css";
+import { PwaRegister } from "@/components/pwa-register";
 import { ToasterProvider } from "@/components/toaster-provider";
 import { cn } from "@/lib/utils";
 
@@ -15,12 +16,25 @@ export const metadata: Metadata = {
   title: "Abella Bayside Boarding House",
   description:
     "Track rooms, tenants, rent, and additional charges for Abella Bayside Boarding House.",
+  applicationName: "Abella",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Abella",
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0b3b54" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b3b54" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -36,7 +50,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <body className="flex min-h-full min-w-0 flex-col overflow-x-hidden">
-        <ToasterProvider>{children}</ToasterProvider>
+        <ToasterProvider>
+          <PwaRegister />
+          {children}
+        </ToasterProvider>
       </body>
     </html>
   );
