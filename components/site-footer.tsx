@@ -211,7 +211,7 @@ export async function SiteFooter({
             </div>
           </div>
           <p className="mx-auto max-w-md text-sm leading-relaxed text-sky-100/70 lg:mx-0">
-            Rooms, tenants, and payments kept clear — so the house stays steady
+            Rooms, tenants, and payments kept clearly so the house stays steady
             and guests always know where things stand.
           </p>
         </div>
