@@ -2,6 +2,7 @@ import { AppNav } from "@/components/app-nav";
 import { BrandWatermark } from "@/components/brand-watermark";
 import { ChargeRealtimeRefresh } from "@/components/charge-realtime-refresh";
 import { SiteFooter } from "@/components/site-footer";
+import { TenantBackdrop } from "@/components/tenant-backdrop";
 import { prisma } from "@/lib/prisma";
 import { requireTenant } from "@/lib/session";
 
@@ -28,8 +29,9 @@ export default async function TenantLayout({
     user?.name ?? session.user.name ?? session.user.email ?? "Tenant";
 
   return (
-    <div className="relative flex h-svh min-h-0 min-w-0 flex-col overflow-hidden bg-[linear-gradient(180deg,#f8fafc_0%,#eef6f9_100%)]">
-      <BrandWatermark />
+    <div className="relative flex h-svh min-h-0 min-w-0 flex-col overflow-hidden">
+      <TenantBackdrop />
+      <BrandWatermark opacity="opacity-[0.05]" />
       <ChargeRealtimeRefresh />
 
       <div className="relative z-20 min-w-0 shrink-0">

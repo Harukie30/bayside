@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { createRoomAction, updateRoomAction } from "@/lib/actions/rooms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,9 +22,12 @@ export function RoomForm({
 }) {
   const action = room?.id ? updateRoomAction : createRoomAction;
   const [state, formAction, pending] = useActionState(action, undefined);
+  const handledSuccessRef = useRef<typeof state>(undefined);
 
   useEffect(() => {
-    if (state?.success) onSuccess?.();
+    if (!state?.success || handledSuccessRef.current === state) return;
+    handledSuccessRef.current = state;
+    onSuccess?.();
   }, [state, onSuccess]);
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "@/components/ui/toast";
 
@@ -16,9 +16,11 @@ export function DashboardWelcomeToast({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const shownRef = useRef(false);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || shownRef.current) return;
+    shownRef.current = true;
 
     toast.add({
       title,

@@ -179,7 +179,7 @@ export async function updateTenantAction(
       messenger: parsed.data.messenger,
       facebook: parsed.data.facebook,
       moveInDate: new Date(parsed.data.moveInDate),
-      roomId: parsed.data.roomId,
+      room: { connect: { id: parsed.data.roomId } },
       ...(tenant.userId
         ? {
             user: {

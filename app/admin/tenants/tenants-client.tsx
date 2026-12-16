@@ -15,6 +15,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { TenantForm } from "@/components/forms/tenant-form";
 import { RefreshButton } from "@/components/refresh-button";
+import { TableSkeleton } from "@/components/table-skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { EditTenantDialog } from "@/components/forms/edit-tenant-dialog";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@/lib/actions/tenants";
 import { toast } from "@/components/ui/toast";
 import { toFacebookHref, toMessengerHref } from "@/lib/contact";
+import { useTableRefresh } from "@/hooks/use-table-refresh";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -110,6 +112,7 @@ export function TenantsClient({
   rooms: { id: string; name: string; capacity: number; occupied: number }[];
 }) {
   const [open, setOpen] = useState(false);
+  const { pending: refreshing, refresh } = useTableRefresh();
   const activeCount = tenants.filter(
     (tenant) => tenant.status === "ACTIVE"
   ).length;
@@ -128,7 +131,7 @@ export function TenantsClient({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <RefreshButton />
+          <RefreshButton pending={refreshing} onRefresh={refresh} />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger
               render={
@@ -187,7 +190,9 @@ export function TenantsClient({
           ) : null}
         </CardHeader>
         <CardContent>
-          {tenants.length === 0 ? (
+          {refreshing ? (
+            <TableSkeleton columns={6} rows={6} title={false} />
+          ) : tenants.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Add a tenant once you have an available room.
             </p>

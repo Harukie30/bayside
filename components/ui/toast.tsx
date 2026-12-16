@@ -8,7 +8,39 @@ import { Button } from "@/components/ui/button"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Cancel01Icon, CheckmarkCircle02Icon, InformationCircleIcon, Alert02Icon, MultiplicationSignCircleIcon, Loading03Icon } from "@hugeicons/core-free-icons"
 
-const toast = ToastPrimitive.createToastManager()
+const toastManager = ToastPrimitive.createToastManager()
+const enqueueToast = toastManager.add.bind(toastManager)
+
+const DEDUPE_MS = 2000
+let lastToastKey = ""
+let lastToastAt = 0
+
+function toastDedupeKey(data: {
+  title?: React.ReactNode
+  type?: string
+}) {
+  return `${data.type ?? ""}:${String(data.title ?? "")}`
+}
+
+/** Drop identical toasts that fire twice from effect re-runs or form+realtime. */
+function addToast(
+  ...args: Parameters<typeof enqueueToast>
+): ReturnType<typeof enqueueToast> {
+  const data = args[0] ?? {}
+  const key = toastDedupeKey(data)
+  const now = Date.now()
+  if (key === lastToastKey && now - lastToastAt < DEDUPE_MS) {
+    return ""
+  }
+  lastToastKey = key
+  lastToastAt = now
+  return enqueueToast(...args)
+}
+
+const toast = {
+  ...toastManager,
+  add: addToast,
+}
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />
@@ -36,7 +68,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
     <ToastPrimitive.Root
       data-slot="toast"
       className={cn(
-        "group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top overflow-hidden rounded-2xl border border-sky-200/80 bg-[linear-gradient(165deg,#ffffff_0%,#f0f9ff_55%,#e8f6f8_100%)] text-[#0c2d4e] shadow-[0_22px_55px_-28px_rgba(11,59,84,0.45)] ring-1 ring-[#0b3b54]/8 will-change-transform outline-none select-none focus-visible:border-sky-300 focus-visible:ring-[3px] focus-visible:ring-sky-200/70",
+        "group/toast pointer-events-auto absolute top-0 right-0 z-[calc(1000-var(--toast-index))] w-full origin-top overflow-hidden rounded-2xl border border-white/12 bg-[linear-gradient(155deg,#0b3b54_0%,#0c4a6e_52%,#115e75_100%)] text-sky-50 shadow-[0_22px_55px_-22px_rgba(11,59,84,0.7)] ring-1 ring-white/10 will-change-transform outline-none select-none focus-visible:border-sky-200/40 focus-visible:ring-[3px] focus-visible:ring-sky-200/30",
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",
         "after:absolute after:bottom-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
@@ -51,7 +83,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
         "data-expanded:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
         "data-expanded:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
         "data-expanded:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
-        "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-[linear-gradient(90deg,#0b3b54_0%,#1a6b74_50%,#2dd4bf_100%)]",
+        "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-[linear-gradient(90deg,#7dd3fc_0%,#5eead4_50%,#2dd4bf_100%)]",
         className
       )}
       {...props}
@@ -77,7 +109,7 @@ function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
     <ToastPrimitive.Title
       data-slot="toast-title"
       className={cn(
-        "font-heading text-sm font-semibold tracking-tight text-[#0c2d4e]",
+        "font-heading text-sm font-semibold tracking-tight text-white",
         className
       )}
       {...props}
@@ -92,7 +124,7 @@ function ToastDescription({
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn("text-sm text-sky-950/60", className)}
+      className={cn("text-sm text-sky-100/75", className)}
       {...props}
     />
   )
@@ -125,7 +157,7 @@ function ToastClose({
       aria-label="Close toast"
       render={render}
       className={cn(
-        "relative shrink-0 text-sky-900/40 after:absolute after:-inset-2 after:content-[''] hover:bg-sky-950/5 hover:text-[#0c2d4e]",
+        "relative shrink-0 text-sky-100/50 after:absolute after:-inset-2 after:content-[''] hover:bg-white/10 hover:text-white",
         className
       )}
       {...props}
@@ -145,7 +177,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
       <HugeiconsIcon
         icon={CheckmarkCircle02Icon}
         strokeWidth={2}
-        className="text-teal-700"
+        className="text-teal-300"
         aria-hidden="true"
       />
     )
@@ -156,7 +188,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
       <HugeiconsIcon
         icon={InformationCircleIcon}
         strokeWidth={2}
-        className="text-[#0b3b54]"
+        className="text-sky-200"
         aria-hidden="true"
       />
     )
@@ -167,7 +199,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
       <HugeiconsIcon
         icon={Alert02Icon}
         strokeWidth={2}
-        className="text-amber-700"
+        className="text-amber-300"
         aria-hidden="true"
       />
     )
@@ -178,7 +210,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
       <HugeiconsIcon
         icon={MultiplicationSignCircleIcon}
         strokeWidth={2}
-        className="text-rose-700"
+        className="text-rose-300"
         aria-hidden="true"
       />
     )
@@ -189,7 +221,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
       <HugeiconsIcon
         icon={Loading03Icon}
         strokeWidth={2}
-        className="animate-spin text-[#1a6b74]"
+        className="animate-spin text-sky-200"
         aria-hidden="true"
       />
     )
@@ -202,7 +234,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
   return (
     <span
       data-slot="toast-icon"
-      className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-950/[0.04] ring-1 ring-sky-200/70 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
+      className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
     >
       {icon}
     </span>
@@ -228,11 +260,13 @@ function ToastList() {
 }
 
 function Toaster({
-  toastManager = toast,
+  children,
+  toastManager: manager = toastManager,
   ...props
-}: Omit<ToastPrimitive.Provider.Props, "children">) {
+}: ToastPrimitive.Provider.Props) {
   return (
-    <ToastProvider toastManager={toastManager} {...props}>
+    <ToastProvider toastManager={manager} {...props}>
+      {children}
       <ToastPortal>
         <ToastViewport>
           <ToastList />

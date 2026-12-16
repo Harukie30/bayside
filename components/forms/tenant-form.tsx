@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Calendar03Icon,
@@ -75,17 +75,18 @@ export function TenantForm({
 }) {
   const [state, action, pending] = useActionState(createTenantAction, undefined);
   const [roomId, setRoomId] = useState("");
+  const handledSuccessRef = useRef<typeof state>(undefined);
   const availableRooms = rooms.filter((room) => room.occupied < room.capacity);
 
   useEffect(() => {
-    if (state?.success) {
-      toast.add({
-        title: "Tenant added",
-        description: "Login account created for this tenant.",
-        type: "success",
-      });
-      onSuccess?.();
-    }
+    if (!state?.success || handledSuccessRef.current === state) return;
+    handledSuccessRef.current = state;
+    toast.add({
+      title: "Tenant added",
+      description: "Login account created for this tenant.",
+      type: "success",
+    });
+    onSuccess?.();
   }, [state, onSuccess]);
 
   return (

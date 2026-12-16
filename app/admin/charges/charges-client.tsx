@@ -1,15 +1,27 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { format } from "date-fns";
+import { format, formatDistanceToNowStrict } from "date-fns";
 import { ChargeStatus, ChargeType } from "@prisma/client";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Door01Icon,
+  Invoice01Icon,
+  Money01Icon,
+} from "@hugeicons/core-free-icons";
+import {
+  balanceClassName,
+  chargeRowClassName,
+  ChargePaymentProgress,
+  ChargeTypeBadge,
+  getChargeTone,
+} from "@/components/charge-highlights";
 import { ChargeForm } from "@/components/forms/charge-form";
 import { PaymentForm } from "@/components/forms/payment-form";
 import { RefreshButton } from "@/components/refresh-button";
 import { ChargeStatusBadge } from "@/components/status-badge";
 import { TableSkeleton } from "@/components/table-skeleton";
 import { isOverdue } from "@/lib/charges";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,6 +33,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -35,6 +48,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
+import { useTableRefresh } from "@/hooks/use-table-refresh";
 import { formatPeso } from "@/lib/money";
 
 type ChargeRow = {
@@ -65,14 +79,19 @@ function ChargesTable({
 }) {
   if (charges.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No charges in this filter.
-      </p>
+      <div className="rounded-2xl bg-sky-950/[0.03] px-4 py-8 text-center ring-1 ring-sky-200/60">
+        <p className="font-heading text-base font-medium text-[#0c2d4e]">
+          No charges in this filter
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Try another tab or create a new charge.
+        </p>
+      </div>
     );
   }
 
   return (
-    <Table>
+    <Table className="min-w-[48rem]">
       <TableHeader>
         <TableRow>
           <TableHead>Tenant</TableHead>
@@ -80,58 +99,97 @@ function ChargesTable({
           <TableHead>Due</TableHead>
           <TableHead>Balance</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead />
+          <TableHead className="text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {charges.map((charge) => (
-          <TableRow key={charge.id}>
-            <TableCell>
-              <div>
-                <p className="font-medium">{charge.tenantName}</p>
-                <p className="text-xs text-muted-foreground">{charge.roomName}</p>
-              </div>
-            </TableCell>
-            <TableCell>
-              <div className="space-y-1">
-                <p>{charge.description}</p>
-                <Badge variant="outline">
-                  {charge.type === "RENT" ? "Rent" : "Additional"}
-                </Badge>
-              </div>
-            </TableCell>
-            <TableCell>
-              {format(new Date(charge.dueDate), "MMM d, yyyy")}
-            </TableCell>
-            <TableCell>
-              <div>
-                <p>{formatPeso(charge.remaining)}</p>
+        {charges.map((charge) => {
+          const dueDate = new Date(charge.dueDate);
+          const tone = getChargeTone(charge.status, dueDate);
+          const overdue = tone === "overdue";
+
+          return (
+            <TableRow key={charge.id} className={chargeRowClassName(tone)}>
+              <TableCell>
+                <div className="min-w-0 space-y-1.5">
+                  <p className="font-heading font-semibold whitespace-normal text-[#0c2d4e]">
+                    {charge.tenantName}
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-950/[0.04] px-2.5 py-1 text-xs font-medium text-[#0b3b54] ring-1 ring-sky-200/70">
+                    <HugeiconsIcon
+                      icon={Door01Icon}
+                      strokeWidth={2}
+                      className="size-3.5 shrink-0"
+                    />
+                    {charge.roomName}
+                  </span>
+                </div>
+              </TableCell>
+              <TableCell className="whitespace-normal">
+                <div className="space-y-1.5">
+                  <p className="font-medium text-[#0c2d4e]">
+                    {charge.description}
+                  </p>
+                  <ChargeTypeBadge type={charge.type} />
+                </div>
+              </TableCell>
+              <TableCell>
+                <p className="whitespace-nowrap font-medium text-sky-950/85">
+                  {format(dueDate, "MMM d, yyyy")}
+                </p>
+                {charge.status !== ChargeStatus.PAID ? (
+                  <p
+                    className={
+                      overdue
+                        ? "mt-0.5 text-xs font-medium text-rose-600"
+                        : "mt-0.5 text-xs text-muted-foreground"
+                    }
+                  >
+                    {overdue
+                      ? `Overdue by ${formatDistanceToNowStrict(dueDate)}`
+                      : `Due in ${formatDistanceToNowStrict(dueDate)}`}
+                  </p>
+                ) : (
+                  <p className="mt-0.5 text-xs text-muted-foreground">Settled</p>
+                )}
+              </TableCell>
+              <TableCell>
+                <p className={balanceClassName(tone)}>
+                  {formatPeso(charge.remaining)}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   of {formatPeso(charge.amount)}
                 </p>
-              </div>
-            </TableCell>
-            <TableCell>
-              <ChargeStatusBadge
-                status={charge.status}
-                dueDate={new Date(charge.dueDate)}
-              />
-            </TableCell>
-            <TableCell className="text-right">
-              {charge.remaining > 0 ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onPay(charge)}
-                >
-                  Record payment
-                </Button>
-              ) : (
-                <span className="text-sm text-muted-foreground">Paid</span>
-              )}
-            </TableCell>
-          </TableRow>
-        ))}
+                <ChargePaymentProgress
+                  amount={charge.amount}
+                  payments={charge.payments}
+                  tone={tone}
+                />
+              </TableCell>
+              <TableCell>
+                <ChargeStatusBadge status={charge.status} dueDate={dueDate} />
+              </TableCell>
+              <TableCell className="text-right">
+                {charge.remaining > 0 ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 border-sky-200/80 bg-white/80"
+                    onClick={() => onPay(charge)}
+                  >
+                    <HugeiconsIcon icon={Money01Icon} strokeWidth={2} />
+                    Record payment
+                  </Button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800 ring-1 ring-teal-200/80">
+                    <span className="size-1.5 rounded-full bg-teal-500" />
+                    Paid
+                  </span>
+                )}
+              </TableCell>
+            </TableRow>
+          );
+        })}
       </TableBody>
     </Table>
   );
@@ -154,6 +212,39 @@ export function ChargesClient({
   const [tab, setTab] = useState("all");
   const [tabLoading, setTabLoading] = useState(false);
   const [, startTabTransition] = useTransition();
+  const { pending: refreshing, refresh } = useTableRefresh();
+  const tableBusy = refreshing || tabLoading;
+
+  const counts = useMemo(() => {
+    let unpaidTab = 0;
+    let overdue = 0;
+    let paid = 0;
+    let open = 0;
+    let outstanding = 0;
+
+    for (const charge of charges) {
+      if (charge.status === ChargeStatus.PAID) {
+        paid += 1;
+        continue;
+      }
+
+      outstanding += charge.remaining;
+      open += 1;
+
+      if (
+        charge.status === ChargeStatus.UNPAID ||
+        charge.status === ChargeStatus.PARTIAL
+      ) {
+        unpaidTab += 1;
+      }
+
+      if (isOverdue(new Date(charge.dueDate), charge.status)) {
+        overdue += 1;
+      }
+    }
+
+    return { unpaidTab, overdue, paid, open, outstanding };
+  }, [charges]);
 
   const filtered = useMemo(() => {
     if (tab === "unpaid") {
@@ -201,53 +292,108 @@ export function ChargesClient({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <RefreshButton />
+          <RefreshButton pending={refreshing} onRefresh={refresh} />
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-            <DialogTrigger render={<Button />}>Create charge</DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
-              <DialogHeader>
-                <DialogTitle>Create charge</DialogTitle>
-              </DialogHeader>
-              <ChargeForm
-                tenants={tenants}
-                onSuccess={() => {
-                  setCreateOpen(false);
-                  toast.add({
-                    title: "Charge created",
-                    description: "The tenant can now see this on their account.",
-                    type: "success",
-                  });
-                }}
-              />
+            <DialogTrigger
+              render={
+                <Button className="gap-1.5 bg-sky-950 text-sky-50 hover:bg-sky-900" />
+              }
+            >
+              <HugeiconsIcon icon={Invoice01Icon} strokeWidth={2} />
+              Create charge
+            </DialogTrigger>
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-sky-200/70 bg-[linear-gradient(180deg,#ffffff_0%,#f0f9ff_100%)] p-0 sm:max-w-lg [&_[data-slot=dialog-close]]:text-sky-50 [&_[data-slot=dialog-close]]:hover:bg-white/12 [&_[data-slot=dialog-close]]:hover:text-white">
+              <div className="relative shrink-0 overflow-hidden border-b border-sky-200/70 bg-[linear-gradient(155deg,#0b3b54_0%,#0c4a6e_48%,#115e75_100%)] px-5 py-5 text-sky-50 sm:px-6">
+                <DialogHeader className="relative gap-2">
+                  <p className="text-[11px] tracking-[0.2em] text-sky-100/65 uppercase">
+                    Abella Bayside
+                  </p>
+                  <DialogTitle className="font-heading text-2xl text-white">
+                    Create charge
+                  </DialogTitle>
+                  <DialogDescription className="text-sm text-sky-100/75">
+                    Post rent or an additional charge to a tenant account.
+                  </DialogDescription>
+                </DialogHeader>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 sm:py-6">
+                <ChargeForm
+                  tenants={tenants}
+                  onSuccess={() => {
+                    setCreateOpen(false);
+                    toast.add({
+                      title: "Charge created",
+                      description:
+                        "The tenant can now see this on their account.",
+                      type: "success",
+                    });
+                  }}
+                />
+              </div>
             </DialogContent>
           </Dialog>
         </div>
       </div>
 
       <Card className="bg-white/90">
-        <CardHeader>
-          <CardTitle className="text-[#0c2d4e]">Charges</CardTitle>
-          <CardDescription>
-            {charges.length === 0
-              ? "No charges yet."
-              : `${filtered.length} of ${charges.length} shown`}
-          </CardDescription>
+        <CardHeader className="gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1.5">
+            <CardTitle className="text-[#0c2d4e]">Charges</CardTitle>
+            <CardDescription>
+              {charges.length === 0
+                ? "No charges yet."
+                : `${filtered.length} of ${charges.length} shown`}
+            </CardDescription>
+          </div>
+          {charges.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-900 ring-1 ring-sky-200/80">
+                <span className="size-1.5 rounded-full bg-sky-500" />
+                {counts.open} open
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-800 ring-1 ring-rose-200/80">
+                <span className="size-1.5 rounded-full bg-rose-500" />
+                {counts.overdue} overdue
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800 ring-1 ring-teal-200/80">
+                <span className="size-1.5 rounded-full bg-teal-500" />
+                {counts.paid} paid
+              </span>
+              {counts.outstanding > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-950/[0.04] px-2.5 py-1 text-xs font-semibold text-[#0b3b54] ring-1 ring-sky-200/70">
+                  {formatPeso(counts.outstanding)} due
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </CardHeader>
         <CardContent>
           {charges.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Create a rent or additional charge for a tenant.
-            </p>
+            <div className="rounded-2xl bg-sky-950/[0.03] px-4 py-8 text-center ring-1 ring-sky-200/60">
+              <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-2xl bg-white text-[#0b3b54] ring-1 ring-sky-200/80">
+                <HugeiconsIcon icon={Invoice01Icon} strokeWidth={2} />
+              </div>
+              <p className="font-heading text-base font-medium text-[#0c2d4e]">
+                No charges yet
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Create a rent or additional charge for a tenant.
+              </p>
+            </div>
           ) : (
             <Tabs value={tab} onValueChange={handleTabChange}>
               <TabsList>
-                <TabsTrigger value="all">All</TabsTrigger>
-                <TabsTrigger value="unpaid">Unpaid</TabsTrigger>
-                <TabsTrigger value="overdue">Overdue</TabsTrigger>
-                <TabsTrigger value="paid">Paid</TabsTrigger>
+                <TabsTrigger value="all">All ({charges.length})</TabsTrigger>
+                <TabsTrigger value="unpaid">
+                  Unpaid ({counts.unpaidTab})
+                </TabsTrigger>
+                <TabsTrigger value="overdue">
+                  Overdue ({counts.overdue})
+                </TabsTrigger>
+                <TabsTrigger value="paid">Paid ({counts.paid})</TabsTrigger>
               </TabsList>
               <TabsContent value={tab} className="mt-4">
-                {tabLoading ? (
+                {tableBusy ? (
                   <TableSkeleton columns={6} rows={5} title={false} />
                 ) : (
                   <ChargesTable charges={filtered} onPay={setPaying} />
@@ -259,15 +405,41 @@ export function ChargesClient({
       </Card>
 
       <Dialog open={!!paying} onOpenChange={(next) => !next && setPaying(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Record payment</DialogTitle>
-          </DialogHeader>
+        <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-sky-200/70 bg-[linear-gradient(180deg,#ffffff_0%,#f0f9ff_100%)] p-0 sm:max-w-lg [&_[data-slot=dialog-close]]:text-sky-50 [&_[data-slot=dialog-close]]:hover:bg-white/12 [&_[data-slot=dialog-close]]:hover:text-white">
+          <div className="relative shrink-0 overflow-hidden border-b border-sky-200/70 bg-[linear-gradient(155deg,#0b3b54_0%,#0c4a6e_48%,#115e75_100%)] px-5 py-5 text-sky-50 sm:px-6">
+            <DialogHeader className="relative gap-2">
+              <p className="text-[11px] tracking-[0.2em] text-sky-100/65 uppercase">
+                Abella Bayside
+              </p>
+              <DialogTitle className="font-heading text-2xl text-white">
+                Record payment
+              </DialogTitle>
+              <DialogDescription className="text-sm text-sky-100/75">
+                {paying
+                  ? `${paying.tenantName} · ${paying.description}`
+                  : "Apply a payment to this charge."}
+              </DialogDescription>
+            </DialogHeader>
+          </div>
           {paying ? (
-            <div className="space-y-4">
-              <div className="rounded-2xl bg-muted/50 p-3 text-sm">
-                <p className="font-medium">{paying.tenantName}</p>
-                <p className="text-muted-foreground">{paying.description}</p>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 sm:py-6">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-2xl bg-sky-950/[0.03] px-3 py-2.5 ring-1 ring-sky-200/60">
+                  <p className="text-[10px] tracking-[0.14em] text-sky-900/45 uppercase">
+                    Remaining
+                  </p>
+                  <p className="mt-0.5 font-heading text-lg font-semibold text-[#0c2d4e]">
+                    {formatPeso(paying.remaining)}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-sky-950/[0.03] px-3 py-2.5 ring-1 ring-sky-200/60">
+                  <p className="text-[10px] tracking-[0.14em] text-sky-900/45 uppercase">
+                    Total
+                  </p>
+                  <p className="mt-0.5 font-heading text-lg font-semibold text-[#0c2d4e]">
+                    {formatPeso(paying.amount)}
+                  </p>
+                </div>
               </div>
               <PaymentForm
                 chargeId={paying.id}
@@ -283,8 +455,10 @@ export function ChargesClient({
               />
               {paying.payments.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="text-sm font-medium">Previous payments</p>
-                  <Table>
+                  <p className="text-sm font-medium text-[#0c2d4e]">
+                    Previous payments
+                  </p>
+                  <Table className="min-w-0">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Date</TableHead>
@@ -299,7 +473,7 @@ export function ChargesClient({
                             {format(new Date(payment.paidAt), "MMM d, yyyy")}
                           </TableCell>
                           <TableCell>{payment.method}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right tabular-nums">
                             {formatPeso(payment.amount)}
                           </TableCell>
                         </TableRow>

@@ -13,6 +13,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { RoomForm } from "@/components/forms/room-form";
 import { RefreshButton } from "@/components/refresh-button";
+import { TableSkeleton } from "@/components/table-skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ import {
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { toFacebookHref, toMessengerHref } from "@/lib/contact";
+import { useTableRefresh } from "@/hooks/use-table-refresh";
 import { formatPeso } from "@/lib/money";
 
 type RoomTenant = {
@@ -66,6 +68,7 @@ export function RoomsClient({ rooms }: { rooms: RoomRow[] }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<RoomRow | null>(null);
   const [viewing, setViewing] = useState<RoomRow | null>(null);
+  const { pending: refreshing, refresh } = useTableRefresh();
 
   return (
     <div className="space-y-6">
@@ -79,7 +82,7 @@ export function RoomsClient({ rooms }: { rooms: RoomRow[] }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <RefreshButton />
+          <RefreshButton pending={refreshing} onRefresh={refresh} />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger
               render={
@@ -117,7 +120,9 @@ export function RoomsClient({ rooms }: { rooms: RoomRow[] }) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {rooms.length === 0 ? (
+          {refreshing ? (
+            <TableSkeleton columns={5} rows={5} title={false} />
+          ) : rooms.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Add your first room to start assigning tenants.
             </p>

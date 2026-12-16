@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert02Icon, LockPasswordIcon } from "@hugeicons/core-free-icons";
@@ -15,9 +14,13 @@ import { toast } from "@/components/ui/toast";
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(resetPasswordAction, undefined);
+  const handledStateRef = useRef<typeof state>(undefined);
 
   useEffect(() => {
-    if (state?.error) {
+    if (!state || handledStateRef.current === state) return;
+    handledStateRef.current = state;
+
+    if (state.error) {
       toast.add({
         title: "Reset failed",
         description: state.error,
@@ -25,7 +28,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       });
       return;
     }
-    if (state?.success) {
+    if (state.success) {
       toast.add({
         title: "Password updated",
         description: "You can sign in with your new password.",

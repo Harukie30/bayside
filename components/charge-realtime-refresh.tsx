@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/components/ui/toast";
 
 type ChargeRealtimePayload = {
   tenantId: string;
@@ -19,41 +18,10 @@ type RefreshReason =
   | ChargeRealtimePayload["reason"]
   | TenantRealtimePayload["reason"];
 
-function toastCopy(reason: RefreshReason) {
-  if (reason === "charge_created") {
-    return {
-      title: "Charges updated",
-      description: "A new charge was posted to the account.",
-    };
-  }
-
-  if (reason === "payment_recorded") {
-    return {
-      title: "Payment recorded",
-      description: "Payment history just refreshed.",
-    };
-  }
-
-  if (reason === "tenant_registered") {
-    return {
-      title: "New tenant registered",
-      description: "A self-signup just appeared in Tenants.",
-    };
-  }
-
-  if (reason === "tenant_deleted") {
-    return {
-      title: "Tenant deleted",
-      description: "Tenant records just refreshed.",
-    };
-  }
-
-  return {
-    title: "Tenant added",
-    description: "Tenant records just refreshed.",
-  };
-}
-
+/**
+ * Quiet live refresh only — forms already show their own success toasts.
+ * Toasting here duplicated "Tenant added" / "Payment recorded" on the same action.
+ */
 export function ChargeRealtimeRefresh() {
   const router = useRouter();
   const refreshingRef = useRef(false);
@@ -75,12 +43,6 @@ export function ChargeRealtimeRefresh() {
       if (refreshingRef.current) return;
 
       refreshingRef.current = true;
-      const copy = toastCopy(reason);
-      toast.add({
-        title: copy.title,
-        description: copy.description,
-        type: "success",
-      });
       router.refresh();
 
       window.setTimeout(() => {

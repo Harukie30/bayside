@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert02Icon, Mail01Icon } from "@hugeicons/core-free-icons";
 import { requestPasswordResetAction } from "@/lib/actions/password-reset";
@@ -16,9 +15,13 @@ export function ForgotPasswordForm() {
     requestPasswordResetAction,
     undefined
   );
+  const handledStateRef = useRef<typeof state>(undefined);
 
   useEffect(() => {
-    if (state?.error) {
+    if (!state || handledStateRef.current === state) return;
+    handledStateRef.current = state;
+
+    if (state.error) {
       toast.add({
         title: "Could not send reset link",
         description: state.error,
@@ -26,7 +29,7 @@ export function ForgotPasswordForm() {
       });
       return;
     }
-    if (state?.success) {
+    if (state.success) {
       toast.add({
         title: "Check your email",
         description: state.message,

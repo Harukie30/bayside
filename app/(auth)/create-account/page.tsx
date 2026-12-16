@@ -1,3 +1,4 @@
+import { AddToHomeTip } from "@/components/add-to-home-tip";
 import { AuthCard } from "@/components/auth-card";
 import { AuthPanel } from "@/components/auth-panel";
 import { RegisterForm } from "@/components/forms/register-form";
@@ -32,6 +33,11 @@ export default async function CreateAccountPage() {
         eyebrow="Create account"
         title="Set up your stay"
         description="Choose an open room and share how admin can reach you."
+        footer={
+          <div className="mt-5">
+            <AddToHomeTip />
+          </div>
+        }
       >
         <RegisterForm rooms={availableRooms} />
       </AuthCard>

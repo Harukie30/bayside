@@ -41,21 +41,29 @@ export function toPhoneHref(value: string | null | undefined) {
 }
 
 export async function getContactSettings(): Promise<ContactInfo> {
-  const settings = await prisma.contactSettings.findUnique({
-    where: { id: "default" },
-  });
+  try {
+    const settings = await prisma.contactSettings.findUnique({
+      where: { id: "default" },
+    });
 
-  if (!settings) {
+    if (!settings) {
+      return DEFAULT_CONTACT;
+    }
+
+    return {
+      adminName: settings.adminName,
+      facebookUrl: settings.facebookUrl,
+      messengerUrl: settings.messengerUrl,
+      phone: settings.phone,
+      note: settings.note,
+    };
+  } catch (error) {
+    // Keep auth/logout pages usable when Prisma Postgres is briefly unreachable.
+    if (process.env.NODE_ENV === "development") {
+      console.warn("getContactSettings fell back to defaults:", error);
+    }
     return DEFAULT_CONTACT;
   }
-
-  return {
-    adminName: settings.adminName,
-    facebookUrl: settings.facebookUrl,
-    messengerUrl: settings.messengerUrl,
-    phone: settings.phone,
-    note: settings.note,
-  };
 }
 
 /** Ensure the singleton row exists before admin edits. */

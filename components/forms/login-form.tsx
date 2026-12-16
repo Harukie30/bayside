@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert02Icon, Login01Icon } from "@hugeicons/core-free-icons";
@@ -15,9 +14,11 @@ import { toast } from "@/components/ui/toast";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, undefined);
+  const handledErrorRef = useRef<typeof state>(undefined);
 
   useEffect(() => {
-    if (!state?.error) return;
+    if (!state?.error || handledErrorRef.current === state) return;
+    handledErrorRef.current = state;
     toast.add({
       title: "Sign in failed",
       description: state.error,

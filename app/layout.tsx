@@ -48,9 +48,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <body className="flex min-h-full min-w-0 flex-col overflow-x-hidden">
-        {children}
-        <ToasterProvider />
-        <PwaRegister />
+        <ToasterProvider>
+          {children}
+          <PwaRegister />
+        </ToasterProvider>
       </body>
     </html>
   );

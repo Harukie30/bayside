@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { createChargeAction } from "@/lib/actions/charges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,9 +24,12 @@ export function ChargeForm({
   const [state, action, pending] = useActionState(createChargeAction, undefined);
   const [tenantId, setTenantId] = useState("");
   const [type, setType] = useState("RENT");
+  const handledSuccessRef = useRef<typeof state>(undefined);
 
   useEffect(() => {
-    if (state?.success) onSuccess?.();
+    if (!state?.success || handledSuccessRef.current === state) return;
+    handledSuccessRef.current = state;
+    onSuccess?.();
   }, [state, onSuccess]);
 
   return (

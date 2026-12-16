@@ -10,12 +10,17 @@ import { cn } from "@/lib/utils";
 export function RefreshButton({
   label = "Refresh",
   className,
+  pending: pendingProp,
+  onRefresh,
 }: {
   label?: string;
   className?: string;
+  pending?: boolean;
+  onRefresh?: () => void;
 }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [internalPending, startTransition] = useTransition();
+  const pending = pendingProp ?? internalPending;
 
   return (
     <Button
@@ -25,6 +30,10 @@ export function RefreshButton({
       className={cn("gap-2", className)}
       disabled={pending}
       onClick={() => {
+        if (onRefresh) {
+          onRefresh();
+          return;
+        }
         startTransition(() => {
           router.refresh();
         });

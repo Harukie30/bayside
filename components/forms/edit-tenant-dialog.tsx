@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useActionState } from "react";
+import { useEffect, useRef, useState, useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { TenantStatus } from "@prisma/client";
@@ -68,15 +68,20 @@ export function EditTenantDialog({
     setRoomId(tenant.roomId);
   }, [open, tenant.roomId]);
 
+  const handledStateRef = useRef<typeof state>(undefined);
+
   useEffect(() => {
-    if (state?.error) {
+    if (!state || handledStateRef.current === state) return;
+    handledStateRef.current = state;
+
+    if (state.error) {
       toast.add({
         title: "Couldn’t update tenant",
         description: state.error,
         type: "error",
       });
     }
-    if (state?.success) {
+    if (state.success) {
       toast.add({
         title: "Tenant updated",
         description: "Profile details were saved.",

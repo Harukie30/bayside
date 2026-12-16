@@ -16,6 +16,7 @@ import {
   ChargeTypeBadge,
   getChargeTone,
 } from "@/components/charge-highlights";
+import { AddToHomeTip } from "@/components/add-to-home-tip";
 import { DashboardWelcomeToast } from "@/components/dashboard-welcome";
 import { ChargeStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -136,6 +137,8 @@ export default async function TenantDashboardPage({
           </Button>
         </div>
       </section>
+
+      <AddToHomeTip />
 
       <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="overflow-hidden border-0 bg-[linear-gradient(155deg,#0b3b54_0%,#0c4a6e_48%,#115e75_100%)] text-sky-50 shadow-none ring-0">

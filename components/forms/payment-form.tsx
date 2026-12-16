@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { recordPaymentAction } from "@/lib/actions/charges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,9 +25,12 @@ export function PaymentForm({
 }) {
   const [state, action, pending] = useActionState(recordPaymentAction, undefined);
   const [method, setMethod] = useState("Cash");
+  const handledSuccessRef = useRef<typeof state>(undefined);
 
   useEffect(() => {
-    if (state?.success) onSuccess?.();
+    if (!state?.success || handledSuccessRef.current === state) return;
+    handledSuccessRef.current = state;
+    onSuccess?.();
   }, [state, onSuccess]);
 
   return (
