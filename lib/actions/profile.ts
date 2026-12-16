@@ -3,6 +3,7 @@
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
+import { del, put } from "@vercel/blob";
 import { Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -27,13 +28,49 @@ function extensionFor(type: string) {
   return "jpg";
 }
 
-function isManagedAvatar(imageUrl: string | null | undefined) {
+function shouldUseBlobStorage() {
+  return Boolean(
+    process.env.BLOB_READ_WRITE_TOKEN ||
+      process.env.BLOB_STORE_ID ||
+      process.env.VERCEL
+  );
+}
+
+function isLocalAvatar(imageUrl: string | null | undefined) {
   return Boolean(imageUrl?.startsWith("/uploads/avatars/"));
 }
 
+function isBlobAvatar(imageUrl: string | null | undefined) {
+  if (!imageUrl) return false;
+  try {
+    const host = new URL(imageUrl).hostname;
+    return host.endsWith(".public.blob.vercel-storage.com") || host.endsWith(".blob.vercel-storage.com");
+  } catch {
+    return false;
+  }
+}
+
+function isManagedAvatar(imageUrl: string | null | undefined) {
+  return isLocalAvatar(imageUrl) || isBlobAvatar(imageUrl);
+}
+
 async function removeManagedAvatar(imageUrl: string | null | undefined) {
-  if (!isManagedAvatar(imageUrl) || !imageUrl) return;
-  const absolute = path.join(process.cwd(), "public", imageUrl.replace(/^\//, ""));
+  if (!imageUrl || !isManagedAvatar(imageUrl)) return;
+
+  if (isBlobAvatar(imageUrl)) {
+    try {
+      await del(imageUrl);
+    } catch {
+      // Ignore missing remote files.
+    }
+    return;
+  }
+
+  const absolute = path.join(
+    process.cwd(),
+    "public",
+    imageUrl.replace(/^\//, "")
+  );
   try {
     await unlink(absolute);
   } catch {
@@ -41,8 +78,44 @@ async function removeManagedAvatar(imageUrl: string | null | undefined) {
   }
 }
 
+async function saveAvatar(file: File, userId: string) {
+  const filename = `avatars/${userId}-${Date.now()}.${extensionFor(file.type)}`;
+
+  if (shouldUseBlobStorage()) {
+    try {
+      const blob = await put(filename, file, {
+        access: "public",
+        addRandomSuffix: false,
+        contentType: file.type,
+      });
+      return blob.url;
+    } catch (error) {
+      if (process.env.VERCEL) {
+        throw new Error(
+          "Image uploads need a Vercel Blob store. Create one in Vercel → Storage → Blob, connect it to this project, then redeploy."
+        );
+      }
+      // Local/dev without Blob credentials: fall through to disk.
+      if (process.env.NODE_ENV === "development") {
+        console.warn("Vercel Blob upload failed; using local disk.", error);
+      } else {
+        throw error;
+      }
+    }
+  }
+
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const absoluteDir = path.join(process.cwd(), "public", "uploads", "avatars");
+  await mkdir(absoluteDir, { recursive: true });
+  const localName = `${userId}-${Date.now()}.${extensionFor(file.type)}`;
+  await writeFile(path.join(absoluteDir, localName), bytes);
+  return `/uploads/avatars/${localName}`;
+}
+
 export async function updateProfileAction(
-  _prev: { error?: string; success?: boolean; imageUrl?: string | null } | undefined,
+  _prev:
+    | { error?: string; success?: boolean; imageUrl?: string | null }
+    | undefined,
   formData: FormData
 ) {
   const session = await requireSession();
@@ -62,24 +135,27 @@ export async function updateProfileAction(
 
   let nextImageUrl: string | null | undefined = undefined;
 
-  if (removeImage) {
-    await removeManagedAvatar(current.imageUrl);
-    nextImageUrl = null;
-  } else if (image instanceof File && image.size > 0) {
-    if (!ALLOWED_TYPES.has(image.type)) {
-      return { error: "Use a JPG, PNG, or WebP image." };
-    }
-    if (image.size > MAX_BYTES) {
-      return { error: "Image must be 2 MB or smaller." };
-    }
+  try {
+    if (removeImage) {
+      await removeManagedAvatar(current.imageUrl);
+      nextImageUrl = null;
+    } else if (image instanceof File && image.size > 0) {
+      if (!ALLOWED_TYPES.has(image.type)) {
+        return { error: "Use a JPG, PNG, or WebP image." };
+      }
+      if (image.size > MAX_BYTES) {
+        return { error: "Image must be 2 MB or smaller." };
+      }
 
-    const bytes = Buffer.from(await image.arrayBuffer());
-    const filename = `${userId}-${Date.now()}.${extensionFor(image.type)}`;
-    const absoluteDir = path.join(process.cwd(), "public", "uploads", "avatars");
-    await mkdir(absoluteDir, { recursive: true });
-    await writeFile(path.join(absoluteDir, filename), bytes);
-    await removeManagedAvatar(current.imageUrl);
-    nextImageUrl = `/uploads/avatars/${filename}`;
+      nextImageUrl = await saveAvatar(image, userId);
+      await removeManagedAvatar(current.imageUrl);
+    }
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Could not update profile photo.";
+    return { error: message };
   }
 
   const updated = await prisma.user.update({
