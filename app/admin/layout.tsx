@@ -11,10 +11,17 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const session = await requireAdmin();
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { name: true, email: true, imageUrl: true },
-  });
+
+  let user: { name: string | null; email: string; imageUrl: string | null } | null =
+    null;
+  try {
+    user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { name: true, email: true, imageUrl: true },
+    });
+  } catch (error) {
+    console.warn("Admin layout user lookup fell back to session:", error);
+  }
 
   const userLabel =
     user?.name ?? session.user.name ?? session.user.email ?? "Admin";

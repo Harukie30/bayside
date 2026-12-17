@@ -19,6 +19,7 @@ export default async function AdminRoomsPage() {
         },
         orderBy: { fullName: "asc" },
       },
+      _count: { select: { tenants: true } },
     },
     orderBy: { name: "asc" },
   });
@@ -30,6 +31,7 @@ export default async function AdminRoomsPage() {
         name: room.name,
         capacity: room.capacity,
         monthlyRent: room.monthlyRent,
+        tenantCount: room._count.tenants,
         tenants: room.tenants.map((tenant) => ({
           id: tenant.id,
           fullName: tenant.fullName,

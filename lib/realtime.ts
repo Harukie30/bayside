@@ -1,4 +1,7 @@
-export type ChargeRealtimeReason = "charge_created" | "payment_recorded";
+export type ChargeRealtimeReason =
+  | "charge_created"
+  | "charge_updated"
+  | "payment_recorded";
 
 export type ChargeRealtimeEvent = {
   tenantId: string;

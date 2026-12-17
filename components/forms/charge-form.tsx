@@ -1,7 +1,11 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { createChargeAction } from "@/lib/actions/charges";
+import { ChargeType } from "@prisma/client";
+import {
+  createChargeAction,
+  updateChargeAction,
+} from "@/lib/actions/charges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,17 +18,40 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
+type ChargeValues = {
+  id?: string;
+  tenantId?: string;
+  type?: ChargeType;
+  amount?: number;
+  description?: string;
+  dueDate?: string;
+};
+
 export function ChargeForm({
   tenants,
+  charge,
   onSuccess,
 }: {
-  tenants: { id: string; fullName: string; roomName: string; monthlyRent: number }[];
+  tenants: {
+    id: string;
+    fullName: string;
+    roomName: string;
+    monthlyRent: number;
+  }[];
+  charge?: ChargeValues;
   onSuccess?: () => void;
 }) {
-  const [state, action, pending] = useActionState(createChargeAction, undefined);
-  const [tenantId, setTenantId] = useState("");
-  const [type, setType] = useState("RENT");
+  const isEdit = Boolean(charge?.id);
+  const action = isEdit ? updateChargeAction : createChargeAction;
+  const [state, formAction, pending] = useActionState(action, undefined);
+  const [tenantId, setTenantId] = useState(charge?.tenantId ?? "");
+  const [type, setType] = useState(charge?.type ?? "RENT");
   const handledSuccessRef = useRef<typeof state>(undefined);
+
+  useEffect(() => {
+    setTenantId(charge?.tenantId ?? "");
+    setType(charge?.type ?? "RENT");
+  }, [charge?.id, charge?.tenantId, charge?.type]);
 
   useEffect(() => {
     if (!state?.success || handledSuccessRef.current === state) return;
@@ -32,8 +59,13 @@ export function ChargeForm({
     onSuccess?.();
   }, [state, onSuccess]);
 
+  const dueDateDefault = charge?.dueDate
+    ? charge.dueDate.slice(0, 10)
+    : new Date().toISOString().slice(0, 10);
+
   return (
-    <form action={action} className="space-y-4">
+    <form action={formAction} className="space-y-4">
+      {charge?.id ? <input type="hidden" name="id" value={charge.id} /> : null}
       <input type="hidden" name="tenantId" value={tenantId} />
       <input type="hidden" name="type" value={type} />
       <div className="space-y-2">
@@ -69,7 +101,14 @@ export function ChargeForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <Label htmlFor="amount">Amount (₱)</Label>
-          <Input id="amount" name="amount" type="number" min={1} required />
+          <Input
+            id="amount"
+            name="amount"
+            type="number"
+            min={1}
+            required
+            defaultValue={charge?.amount}
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="dueDate">Due date</Label>
@@ -78,7 +117,7 @@ export function ChargeForm({
             name="dueDate"
             type="date"
             required
-            defaultValue={new Date().toISOString().slice(0, 10)}
+            defaultValue={dueDateDefault}
           />
         </div>
       </div>
@@ -89,6 +128,7 @@ export function ChargeForm({
           name="description"
           required
           placeholder="Rent - March 2026"
+          defaultValue={charge?.description}
         />
       </div>
       {state?.error ? (
@@ -99,7 +139,7 @@ export function ChargeForm({
         disabled={pending || tenants.length === 0 || !tenantId}
         className="w-full"
       >
-        {pending ? "Saving..." : "Create charge"}
+        {pending ? "Saving..." : isEdit ? "Save changes" : "Create charge"}
       </Button>
     </form>
   );

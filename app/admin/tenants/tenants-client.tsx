@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { TenantStatus } from "@prisma/client";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -15,15 +16,27 @@ import {
 } from "@hugeicons/core-free-icons";
 import { TenantForm } from "@/components/forms/tenant-form";
 import { RefreshButton } from "@/components/refresh-button";
+import { TablePagination } from "@/components/table-pagination";
 import { TableSkeleton } from "@/components/table-skeleton";
+import {
+  TableEmptyState,
+  TableToolbar,
+} from "@/components/table-toolbar";
 import { UserAvatar } from "@/components/user-avatar";
 import { EditTenantDialog } from "@/components/forms/edit-tenant-dialog";
+import { ViewTenantDialog } from "@/components/forms/view-tenant-dialog";
 import {
   deleteTenantAction,
   updateTenantStatusAction,
 } from "@/lib/actions/tenants";
 import { toast } from "@/components/ui/toast";
 import { toFacebookHref, toMessengerHref } from "@/lib/contact";
+import {
+  TABLE_PAGE_SIZE,
+  TABLE_SCROLL_CONTAINER_TALL_CLASS,
+  TABLE_STICKY_HEADER_CLASS,
+} from "@/lib/table-pagination";
+import { useTablePagination } from "@/hooks/use-table-pagination";
 import { useTableRefresh } from "@/hooks/use-table-refresh";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +51,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -60,7 +74,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
-const NEW_TENANT_WINDOW_MS = 72 * 60 * 60 * 1000;
+const NEW_TENANT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 type TenantRow = {
   id: string;
@@ -111,27 +125,94 @@ export function TenantsClient({
   tenants: TenantRow[];
   rooms: { id: string; name: string; capacity: number; occupied: number }[];
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<TenantRow | null>(null);
+  const [deleting, startDelete] = useTransition();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [pageSize, setPageSize] = useState(TABLE_PAGE_SIZE);
   const { pending: refreshing, refresh } = useTableRefresh();
+
+  const filteredTenants = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return tenants.filter((tenant) => {
+      if (statusFilter === "active" && tenant.status !== "ACTIVE") return false;
+      if (statusFilter === "left" && tenant.status !== "LEFT") return false;
+      if (statusFilter === "new" && !isNewTenant(tenant.createdAt)) return false;
+
+      if (!query) return true;
+
+      return (
+        tenant.fullName.toLowerCase().includes(query) ||
+        tenant.roomName.toLowerCase().includes(query) ||
+        (tenant.email?.toLowerCase().includes(query) ?? false) ||
+        (tenant.contact?.toLowerCase().includes(query) ?? false)
+      );
+    });
+  }, [tenants, search, statusFilter]);
+
+  const {
+    page,
+    pageCount,
+    pageItems,
+    startIndex,
+    endIndex,
+    totalItems,
+    needsScroll,
+    setPage,
+    resetPage,
+  } = useTablePagination(filteredTenants, pageSize);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, statusFilter, tenants, resetPage]);
+
   const activeCount = tenants.filter(
     (tenant) => tenant.status === "ACTIVE"
   ).length;
   const leftCount = tenants.length - activeCount;
-  const hasNew = tenants.some((tenant) => isNewTenant(tenant.createdAt));
+  const newCount = tenants.filter((tenant) =>
+    isNewTenant(tenant.createdAt)
+  ).length;
+  const hasNew = newCount > 0;
+
+  function confirmDelete() {
+    if (!deleteTarget) return;
+    const tenant = deleteTarget;
+
+    startDelete(async () => {
+      const formData = new FormData();
+      formData.set("id", tenant.id);
+      await deleteTenantAction(formData);
+      toast.add({
+        title: "Tenant deleted",
+        description: `${tenant.fullName} was removed.`,
+        type: "success",
+      });
+      setDeleteTarget(null);
+      router.refresh();
+    });
+  }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-heading text-2xl font-semibold tracking-tight text-[#0c2d4e]">
+          <h2 className="font-heading text-2xl font-semibold tracking-tight text-sky-50">
             Tenants
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-sky-100/70">
             Assign rooms and create tenant login accounts.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <RefreshButton pending={refreshing} onRefresh={refresh} />
+          <RefreshButton
+            pending={refreshing}
+            onRefresh={refresh}
+            className="border-white/20 bg-white/10 text-sky-50 hover:bg-white/16 hover:text-white"
+          />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger
               render={
@@ -172,12 +253,20 @@ export function TenantsClient({
               {tenants.length === 0
                 ? "No tenants yet."
                 : `${tenants.length} total${
-                    hasNew ? " · recent signups highlighted" : ""
+                    hasNew
+                      ? ` · ${newCount} new signup${newCount === 1 ? "" : "s"} highlighted`
+                      : ""
                   }`}
             </CardDescription>
           </div>
           {tenants.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
+              {hasNew ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 ring-1 ring-amber-200/90">
+                  <span className="size-1.5 animate-pulse rounded-full bg-amber-500" />
+                  {newCount} new
+                </span>
+              ) : null}
               <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800 ring-1 ring-teal-200/80">
                 <span className="size-1.5 rounded-full bg-teal-500" />
                 {activeCount} active
@@ -197,8 +286,44 @@ export function TenantsClient({
               Add a tenant once you have an available room.
             </p>
           ) : (
-            <Table className="min-w-[44rem]">
-              <TableHeader>
+            <>
+            <TableToolbar
+              search={search}
+              onSearchChange={setSearch}
+              searchPlaceholder="Search name, room, email, or phone…"
+              searchLabel="Search tenants"
+              pageSize={pageSize}
+              onPageSizeChange={setPageSize}
+              filters={[
+                {
+                  value: statusFilter,
+                  onValueChange: setStatusFilter,
+                  placeholder: "Status",
+                  options: [
+                    { value: "all", label: "All statuses" },
+                    { value: "active", label: "Active" },
+                    { value: "left", label: "Left" },
+                    { value: "new", label: "New signups" },
+                  ],
+                },
+              ]}
+            />
+            {filteredTenants.length === 0 ? (
+              <TableEmptyState
+                title="No matching tenants"
+                description="Try a different search or clear the status filter."
+              />
+            ) : (
+            <>
+            <Table
+              className="min-w-[44rem]"
+              containerClassName={
+                needsScroll ? TABLE_SCROLL_CONTAINER_TALL_CLASS : undefined
+              }
+            >
+              <TableHeader
+                className={needsScroll ? TABLE_STICKY_HEADER_CLASS : undefined}
+              >
                 <TableRow>
                   <TableHead>Tenant</TableHead>
                   <TableHead>Room</TableHead>
@@ -209,7 +334,7 @@ export function TenantsClient({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {tenants.map((tenant) => {
+                {pageItems.map((tenant) => {
                   const messengerHref = toMessengerHref(tenant.messenger);
                   const facebookHref = toFacebookHref(tenant.facebook);
                   const isNew = isNewTenant(tenant.createdAt);
@@ -220,7 +345,7 @@ export function TenantsClient({
                       key={tenant.id}
                       className={cn(
                         isNew &&
-                          "border-l-4 border-l-teal-500 !bg-teal-50/70 hover:!bg-teal-50"
+                          "[&>td]:bg-amber-50/95 [&>td]:hover:bg-amber-50 [&>td:first-child]:relative [&>td:first-child]:border-l-4 [&>td:first-child]:border-l-amber-500 [&>td:first-child]:pl-[calc(0.75rem-4px)] sm:[&>td:first-child]:pl-[calc(1rem-4px)]"
                       )}
                     >
                       <TableCell>
@@ -230,11 +355,20 @@ export function TenantsClient({
                               name={tenant.fullName}
                               imageUrl={tenant.imageUrl}
                               size="sm"
-                              className="size-11 ring-1 ring-sky-200/70"
-                              fallbackClassName="bg-sky-950/5 text-sm text-[#0b3b54]"
+                              className={cn(
+                                "size-11 ring-1",
+                                isNew
+                                  ? "ring-amber-300/90"
+                                  : "ring-sky-200/70"
+                              )}
+                              fallbackClassName={
+                                isNew
+                                  ? "bg-amber-100 text-sm text-amber-950"
+                                  : "bg-sky-950/5 text-sm text-[#0b3b54]"
+                              }
                             />
                             {isNew ? (
-                              <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-teal-500 ring-2 ring-white" />
+                              <span className="absolute -top-0.5 -right-0.5 size-2.5 animate-pulse rounded-full bg-amber-500 ring-2 ring-amber-50" />
                             ) : null}
                           </div>
                           <div className="min-w-0 space-y-1">
@@ -243,9 +377,9 @@ export function TenantsClient({
                                 {tenant.fullName}
                               </p>
                               {isNew ? (
-                                <Badge className="gap-1.5 border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-50">
-                                  <span className="size-1.5 animate-pulse rounded-full bg-teal-500" />
-                                  New
+                                <Badge className="gap-1.5 border-amber-300 bg-amber-100 text-amber-950 hover:bg-amber-100">
+                                  <span className="size-1.5 animate-pulse rounded-full bg-amber-500" />
+                                  New signup
                                 </Badge>
                               ) : null}
                             </div>
@@ -322,6 +456,7 @@ export function TenantsClient({
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          <ViewTenantDialog tenant={tenant} />
                           <EditTenantDialog tenant={tenant} rooms={rooms} />
                           <DropdownMenu>
                             <DropdownMenuTrigger
@@ -373,40 +508,17 @@ export function TenantsClient({
                                     {isActive ? "Mark left" : "Reactivate"}
                                   </button>
                                 </form>
-                                <form
-                                  action={deleteTenantAction}
-                                  onSubmit={(event) => {
-                                    if (
-                                      !window.confirm(
-                                        `Delete ${tenant.fullName}? This also removes their login, charges, and payments.`
-                                      )
-                                    ) {
-                                      event.preventDefault();
-                                      return;
-                                    }
-                                    toast.add({
-                                      title: "Tenant deleted",
-                                      description: `${tenant.fullName} was removed.`,
-                                      type: "success",
-                                    });
-                                  }}
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteTarget(tenant)}
+                                  className="relative flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-destructive outline-hidden select-none hover:bg-destructive/10 hover:text-destructive [&_svg]:size-4"
                                 >
-                                  <input
-                                    type="hidden"
-                                    name="id"
-                                    value={tenant.id}
+                                  <HugeiconsIcon
+                                    icon={Delete02Icon}
+                                    strokeWidth={2}
                                   />
-                                  <button
-                                    type="submit"
-                                    className="relative flex w-full cursor-default items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-destructive outline-hidden select-none hover:bg-destructive/10 hover:text-destructive [&_svg]:size-4"
-                                  >
-                                    <HugeiconsIcon
-                                      icon={Delete02Icon}
-                                      strokeWidth={2}
-                                    />
-                                    Delete
-                                  </button>
-                                </form>
+                                  Delete
+                                </button>
                               </DropdownMenuGroup>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -417,9 +529,73 @@ export function TenantsClient({
                 })}
               </TableBody>
             </Table>
+            <TablePagination
+              page={page}
+              pageCount={pageCount}
+              totalItems={totalItems}
+              startIndex={startIndex}
+              endIndex={endIndex}
+              onPageChange={setPage}
+              label="tenants"
+              pageSize={pageSize}
+            />
+            </>
+            )}
+            </>
           )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !deleting) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+          <div className="bg-[linear-gradient(155deg,#0b3b54_0%,#0c4a6e_48%,#115e75_100%)] px-5 py-4 text-sky-50">
+            <DialogHeader>
+              <DialogTitle className="font-heading text-lg text-white">
+                Delete tenant?
+              </DialogTitle>
+              <DialogDescription className="text-sky-100/75">
+                This cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+
+          <div className="space-y-4 px-5 py-5">
+            <p className="text-sm leading-relaxed text-sky-950/75">
+              Delete{" "}
+              <span className="font-medium text-[#0c2d4e]">
+                {deleteTarget?.fullName}
+              </span>
+              ? Their login, charges, and payments will also be removed.
+            </p>
+
+            <DialogFooter className="gap-2 sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                className="gap-1.5"
+                disabled={deleting}
+                onClick={confirmDelete}
+              >
+                <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
+                {deleting ? "Deleting…" : "Delete tenant"}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

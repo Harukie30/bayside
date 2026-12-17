@@ -1,5 +1,4 @@
-import { format } from "date-fns";
-import Link from "next/link";
+import { Suspense } from "react";
 import { ChargeStatus } from "@prisma/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -8,26 +7,21 @@ import {
   Invoice01Icon,
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons";
+import { startOfMonth, subMonths } from "date-fns";
+import { io } from "next/cache";
+import { DashboardTables } from "@/app/admin/dashboard-tables";
+import { DashboardInsights } from "@/components/dashboard-insights";
+import { DashboardRefreshShell } from "@/components/dashboard-refresh-shell";
+import { DashboardSkeleton } from "@/components/dashboard-skeleton";
 import { DashboardWelcomeToast } from "@/components/dashboard-welcome";
-import { RefreshButton } from "@/components/refresh-button";
-import { ChargeStatusBadge } from "@/components/status-badge";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { isOverdue, remainingBalance } from "@/lib/charges";
-import { formatPeso } from "@/lib/money";
+import { computeDashboardStats } from "@/lib/dashboard-stats";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 
@@ -123,7 +117,38 @@ function StatusCard({
   );
 }
 
-export default async function AdminDashboardPage({
+export default function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ welcome?: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs tracking-[0.2em] text-sky-100/55 uppercase">
+                Overview
+              </p>
+              <h2 className="font-heading text-3xl font-semibold tracking-tight text-sky-50">
+                Dashboard
+              </h2>
+              <p className="text-sm text-sky-100/70 sm:text-base">
+                Income, occupancy, and collections at a glance.
+              </p>
+            </div>
+          </div>
+          <DashboardSkeleton />
+        </div>
+      }
+    >
+      <AdminDashboardContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function AdminDashboardContent({
   searchParams,
 }: {
   searchParams: Promise<{ welcome?: string }>;
@@ -131,26 +156,46 @@ export default async function AdminDashboardPage({
   const { welcome } = await searchParams;
   const showWelcome = welcome === "1";
 
-  const [rooms, tenants, openCharges] = await Promise.all([
-    prisma.room.findMany({
-      include: {
-        tenants: {
-          where: { status: "ACTIVE" },
-          select: { id: true, fullName: true },
+  // Request-time clock for month windows / income stats (Cache Components).
+  await io();
+  // eslint-disable-next-line react-hooks/purity -- gated by await io()
+  const now = new Date();
+  const sixMonthsAgo = startOfMonth(subMonths(now, 5));
+  const monthStart = startOfMonth(now);
+
+  const [rooms, tenants, openCharges, recentPayments, newTenantsThisMonth] =
+    await Promise.all([
+      prisma.room.findMany({
+        include: {
+          tenants: {
+            where: { status: "ACTIVE" },
+            select: { id: true, fullName: true },
+          },
         },
-      },
-      orderBy: { name: "asc" },
-    }),
-    prisma.tenant.count({ where: { status: "ACTIVE" } }),
-    prisma.charge.findMany({
-      where: { status: { in: [ChargeStatus.UNPAID, ChargeStatus.PARTIAL] } },
-      include: {
-        tenant: { include: { room: true } },
-        payments: true,
-      },
-      orderBy: { dueDate: "asc" },
-    }),
-  ]);
+        orderBy: { name: "asc" },
+      }),
+      prisma.tenant.count({ where: { status: "ACTIVE" } }),
+      prisma.charge.findMany({
+        where: { status: { in: [ChargeStatus.UNPAID, ChargeStatus.PARTIAL] } },
+        include: {
+          tenant: { include: { room: true } },
+          payments: true,
+        },
+        orderBy: { dueDate: "asc" },
+      }),
+      prisma.payment.findMany({
+        where: { paidAt: { gte: sixMonthsAgo } },
+        select: {
+          amount: true,
+          paidAt: true,
+          method: true,
+        },
+        orderBy: { paidAt: "asc" },
+      }),
+      prisma.tenant.count({
+        where: { createdAt: { gte: monthStart } },
+      }),
+    ]);
 
   const overdue = openCharges.filter((charge) =>
     isOverdue(charge.dueDate, charge.status)
@@ -163,6 +208,14 @@ export default async function AdminDashboardPage({
   const occupancyPercent =
     totalBeds === 0 ? 0 : Math.round((occupiedBeds / totalBeds) * 100);
 
+  const stats = computeDashboardStats({
+    rooms,
+    openCharges,
+    payments: recentPayments,
+    newTenantsThisMonth,
+    now,
+  });
+
   return (
     <div className="space-y-8">
       <DashboardWelcomeToast
@@ -170,161 +223,104 @@ export default async function AdminDashboardPage({
         title="Welcome back"
         description="You're signed in to the admin dashboard."
       />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs tracking-[0.2em] text-sky-900/50 uppercase">
-            Overview
+
+      <DashboardRefreshShell
+        title={
+          <>
+            <p className="text-xs tracking-[0.2em] text-sky-100/55 uppercase">
+              Overview
+            </p>
+            <h2 className="font-heading text-3xl font-semibold tracking-tight text-sky-50">
+              Dashboard
+            </h2>
+          </>
+        }
+        description={
+          <p className="text-sm text-sky-100/70 sm:text-base">
+            Income, occupancy, and collections at a glance.
           </p>
-          <h2 className="font-heading text-3xl font-semibold tracking-tight text-[#0c2d4e]">
-            Dashboard
-          </h2>
-          <p className="text-sm text-sky-950/65 sm:text-base">
-            Occupancy, upcoming dues, and overdue balances at a glance.
-          </p>
+        }
+      >
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatusCard
+              label="Active tenants"
+              value={tenants}
+              hint="Currently staying in the house"
+              icon={UserMultiple02Icon}
+              tone="sky"
+            />
+            <StatusCard
+              label="Occupancy"
+              value={`${occupiedBeds}/${totalBeds}`}
+              hint={
+                totalBeds === 0
+                  ? "Add rooms to start tracking beds"
+                  : `${occupiedBeds} of ${totalBeds} beds in use`
+              }
+              icon={Door01Icon}
+              tone="teal"
+              progress={occupancyPercent}
+            />
+            <StatusCard
+              label="Overdue charges"
+              value={overdue.length}
+              hint={
+                overdue.length === 0
+                  ? "Nothing past due right now"
+                  : "Needs follow-up with tenants"
+              }
+              icon={Alert02Icon}
+              tone="rose"
+            />
+            <StatusCard
+              label="Open dues"
+              value={dueSoon.length}
+              hint={
+                dueSoon.length === 0
+                  ? "No upcoming open balances"
+                  : "Still unpaid, not overdue yet"
+              }
+              icon={Invoice01Icon}
+              tone="amber"
+            />
+          </div>
+
+          <DashboardInsights
+            incomeThisMonth={stats.incomeThisMonth}
+            incomeLastMonth={stats.incomeLastMonth}
+            incomeChangePercent={stats.incomeChangePercent}
+            incomeTrend={stats.incomeTrend}
+            methods={stats.methods}
+            outstanding={stats.outstanding}
+            overdueAmount={stats.overdueAmount}
+            expectedMonthlyRent={stats.expectedMonthlyRent}
+            collectionRate={stats.collectionRate}
+            roomOccupancy={stats.roomOccupancy}
+            newTenantsThisMonth={stats.newTenantsThisMonth}
+            thisMonthLabel={stats.thisMonthLabel}
+          />
+
+          <DashboardTables
+            rooms={rooms.map((room) => ({
+              id: room.id,
+              name: room.name,
+              capacity: room.capacity,
+              monthlyRent: room.monthlyRent,
+              tenants: room.tenants,
+            }))}
+            openCharges={openCharges.map((charge) => ({
+              id: charge.id,
+              description: charge.description,
+              dueDate: charge.dueDate.toISOString(),
+              amount: charge.amount,
+              remaining: remainingBalance(charge.amount, charge.payments),
+              status: charge.status,
+              tenantName: charge.tenant.fullName,
+            }))}
+          />
         </div>
-        <RefreshButton />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatusCard
-          label="Active tenants"
-          value={tenants}
-          hint="Currently staying in the house"
-          icon={UserMultiple02Icon}
-          tone="sky"
-        />
-        <StatusCard
-          label="Occupancy"
-          value={`${occupiedBeds}/${totalBeds}`}
-          hint={
-            totalBeds === 0
-              ? "Add rooms to start tracking beds"
-              : `${occupiedBeds} of ${totalBeds} beds in use`
-          }
-          icon={Door01Icon}
-          tone="teal"
-          progress={occupancyPercent}
-        />
-        <StatusCard
-          label="Overdue charges"
-          value={overdue.length}
-          hint={
-            overdue.length === 0
-              ? "Nothing past due right now"
-              : "Needs follow-up with tenants"
-          }
-          icon={Alert02Icon}
-          tone="rose"
-        />
-        <StatusCard
-          label="Open dues"
-          value={dueSoon.length}
-          hint={
-            dueSoon.length === 0
-              ? "No upcoming open balances"
-              : "Still unpaid, not overdue yet"
-          }
-          icon={Invoice01Icon}
-          tone="amber"
-        />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="bg-white/80">
-          <CardHeader>
-            <CardTitle className="text-[#0c2d4e]">Rooms</CardTitle>
-            <CardDescription>Who is staying in each room</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {rooms.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No rooms yet.{" "}
-                <Link href="/admin/rooms" className="underline">
-                  Add a room
-                </Link>
-              </p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Room</TableHead>
-                    <TableHead>Occupancy</TableHead>
-                    <TableHead>Rent</TableHead>
-                    <TableHead>Tenants</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rooms.map((room) => (
-                    <TableRow key={room.id}>
-                      <TableCell className="font-medium">{room.name}</TableCell>
-                      <TableCell>
-                        {room.tenants.length}/{room.capacity}
-                      </TableCell>
-                      <TableCell>{formatPeso(room.monthlyRent)}</TableCell>
-                      <TableCell className="whitespace-normal">
-                        {room.tenants.length
-                          ? room.tenants.map((t) => t.fullName).join(", ")
-                          : "Empty"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white/80">
-          <CardHeader>
-            <CardTitle className="text-[#0c2d4e]">Open charges</CardTitle>
-            <CardDescription>Unpaid and partially paid balances</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {openCharges.length === 0 ? (
-              <p className="text-sm text-muted-foreground">All caught up.</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Tenant</TableHead>
-                    <TableHead>Due</TableHead>
-                    <TableHead>Balance</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {openCharges.slice(0, 8).map((charge) => (
-                    <TableRow key={charge.id}>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{charge.tenant.fullName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {charge.description}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {format(charge.dueDate, "MMM d, yyyy")}
-                      </TableCell>
-                      <TableCell>
-                        {formatPeso(
-                          remainingBalance(charge.amount, charge.payments)
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <ChargeStatusBadge
-                          status={charge.status}
-                          dueDate={charge.dueDate}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      </DashboardRefreshShell>
     </div>
   );
 }

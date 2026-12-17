@@ -30,6 +30,7 @@ export default async function AdminChargesPage() {
       }))}
       charges={charges.map((charge) => ({
         id: charge.id,
+        tenantId: charge.tenantId,
         description: charge.description,
         type: charge.type,
         amount: charge.amount,

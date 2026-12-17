@@ -16,10 +16,10 @@ export default async function AdminContactPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="font-heading text-2xl font-semibold tracking-tight text-[#0c2d4e]">
+        <h2 className="font-heading text-2xl font-semibold tracking-tight text-sky-50">
           Contact
         </h2>
-        <p className="text-muted-foreground">
+        <p className="text-sky-100/70">
           Set the Facebook and Messenger links tenants use to reach you.
         </p>
       </div>

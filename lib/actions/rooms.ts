@@ -88,3 +88,39 @@ export async function updateRoomAction(
   revalidatePath("/admin");
   return { success: true };
 }
+
+export async function deleteRoomAction(formData: FormData) {
+  await requireAdmin();
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) {
+    return { error: "Room not found." };
+  }
+
+  const room = await prisma.room.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      _count: { select: { tenants: true } },
+    },
+  });
+
+  if (!room) {
+    return { error: "Room not found." };
+  }
+
+  if (room._count.tenants > 0) {
+    return {
+      error:
+        "Move or delete tenants assigned to this room before deleting it.",
+    };
+  }
+
+  await prisma.room.delete({ where: { id: room.id } });
+
+  revalidatePath("/admin/rooms");
+  revalidatePath("/admin/tenants");
+  revalidatePath("/admin");
+  return { success: true, name: room.name };
+}

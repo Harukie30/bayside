@@ -1,11 +1,20 @@
 import * as React from "react"
 import { cn } from "cn"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  containerClassName,
+  ...props
+}: React.ComponentProps<"table"> & {
+  containerClassName?: string
+}) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full max-w-full min-w-0 overflow-x-auto overscroll-x-contain rounded-2xl bg-[linear-gradient(180deg,rgba(11,59,84,0.04)_0%,rgba(255,255,255,0.55)_28%,rgba(255,255,255,0.9)_100%)] ring-1 ring-sky-200/70 [-webkit-overflow-scrolling:touch]"
+      className={cn(
+        "relative w-full max-w-full min-w-0 overflow-x-auto overscroll-x-contain rounded-2xl bg-[linear-gradient(180deg,rgba(11,59,84,0.04)_0%,rgba(255,255,255,0.55)_28%,rgba(255,255,255,0.9)_100%)] ring-1 ring-sky-200/70 [-webkit-overflow-scrolling:touch]",
+        containerClassName
+      )}
     >
       <table
         data-slot="table"

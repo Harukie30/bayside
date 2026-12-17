@@ -227,7 +227,7 @@ export function AdminShell({
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <Sidebar collapsible="icon" variant="inset">
+        <Sidebar collapsible="icon" variant="sidebar">
           <AdminSidebarNav
             onNavigate={handleNavigate}
             userLabel={userLabel}
@@ -237,9 +237,9 @@ export function AdminShell({
           <SidebarRail />
         </Sidebar>
 
-        <SidebarInset className="relative h-svh min-h-0 min-w-0 overflow-hidden bg-[linear-gradient(165deg,#d7e8f2_0%,#cfe4ef_45%,#c5e0e6_100%)] md:h-[calc(100svh-1rem)]">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(11,59,84,0.08),transparent_42%),radial-gradient(circle_at_88%_18%,rgba(45,212,191,0.08),transparent_36%)]" />
-          <BrandWatermark opacity="opacity-[0.07]" />
+        <SidebarInset className="relative h-svh min-h-0 min-w-0 overflow-hidden rounded-none bg-[linear-gradient(165deg,color-mix(in_srgb,#0b3b54_40%,#d7e8f2)_0%,color-mix(in_srgb,#0b3b54_40%,#cfe4ef)_45%,color-mix(in_srgb,#0b3b54_42%,#c5e0e6)_100%)] shadow-none">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(11,59,84,0.14),transparent_42%),radial-gradient(circle_at_88%_18%,rgba(45,212,191,0.1),transparent_36%),linear-gradient(180deg,rgba(11,59,84,0.08),transparent_28%)]" />
+          <BrandWatermark opacity="opacity-[0.09]" />
           <ChargeRealtimeRefresh />
           {profileOpen ? (
             <ProfileModal
@@ -251,7 +251,7 @@ export function AdminShell({
             />
           ) : null}
 
-          <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 border-b border-[#0b3b54]/12 bg-white/85 px-3 sm:gap-3 sm:px-4">
+          <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 border-b border-[#0b3b54]/12 bg-white/90 px-4 backdrop-blur-md sm:gap-3 sm:px-6">
             <SidebarTrigger />
             <div className="min-w-0 flex-1">
               <p className="text-[10px] tracking-[0.18em] text-sky-900/50 uppercase sm:text-xs">
@@ -295,13 +295,13 @@ export function AdminShell({
           </header>
 
           <div className="relative z-10 min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-            <div className="mx-auto w-full min-w-0 max-w-6xl px-3 py-6 sm:px-4 sm:py-8">
+            <div className="w-full min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
               {children}
             </div>
           </div>
 
           {footer ? (
-            <div className="relative z-10 min-w-0 shrink-0 overflow-hidden border-t border-[#0b3b54]/20 md:rounded-b-xl">
+            <div className="relative z-10 min-w-0 shrink-0 overflow-hidden border-t border-[#0b3b54]/20">
               {footer}
             </div>
           ) : null}
